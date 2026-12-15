@@ -584,7 +584,7 @@
           } else {
             this.showDetailPopover(el.dataset.hoverType, Number(el.dataset.hoverIdx), el);
           }
-        }, 350);
+        }, 500);
       });
 
       this.els.tbody.addEventListener('mouseout', (e) => {
@@ -1935,7 +1935,7 @@
         })
         .join('');
       const p26Hint = this.policy26Month ? ` ｜ 26年任务口径 ${this.policy26Month}` : '';
-      this.els.quickBar.innerHTML = `<span class="gah-qbar-label">全量巡检：</span><div class="gah-qbar-chips">${chipsHtml}</div><span class="gah-qbar-hint">支持跨页全量筛选，悬停停顿0.35s看明细${escapeHtml(
+      this.els.quickBar.innerHTML = `<span class="gah-qbar-label">全量巡检：</span><div class="gah-qbar-chips">${chipsHtml}</div><span class="gah-qbar-hint">支持跨页全量筛选，悬停停顿0.5s看明细${escapeHtml(
         p26Hint
       )}</span>`;
     }

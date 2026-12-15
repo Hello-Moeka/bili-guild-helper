@@ -265,6 +265,16 @@ importScripts('settings.js');
         await new Promise((resolve) => {
           chrome.storage.local.set({ [STORAGE_KEY]: { ...DEFAULT_SETTINGS } }, () => resolve());
         });
+      } else {
+        const normalized = normalizeSettings(raw);
+        if (
+          typeof raw.updateManifestUrl === 'string' &&
+          normalized.updateManifestUrl !== raw.updateManifestUrl.trim()
+        ) {
+          await new Promise((resolve) => {
+            chrome.storage.local.set({ [STORAGE_KEY]: normalized }, () => resolve());
+          });
+        }
       }
       const settings = await loadSettings();
       await syncStealthScript(settings.stealthEnabled);

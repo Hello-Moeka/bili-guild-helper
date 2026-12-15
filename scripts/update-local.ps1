@@ -371,6 +371,13 @@ function Copy-ItemRecursiveExact {
 
 if ([string]::IsNullOrWhiteSpace($ManifestUrl) -and (Test-Path $SourceFile)) {
   $ManifestUrl = ([System.IO.File]::ReadAllText($SourceFile, $Utf8NoBom)).Trim()
+  if ($ManifestUrl -match '^https?://biliext\.srelm\.cn/latest\.json/?(\?.*)?$') {
+    $ManifestUrl = $DefaultManifestUrl
+    Write-Host "检测到旧版更新源 biliext.srelm.cn，已自动切换至 $DefaultManifestUrl" -ForegroundColor Yellow
+    try {
+      [System.IO.File]::WriteAllText($SourceFile, $DefaultManifestUrl, $Utf8NoBom)
+    } catch {}
+  }
 }
 
 if ([string]::IsNullOrWhiteSpace($ManifestUrl)) {

@@ -1,16 +1,16 @@
 {
     "appId":  "bili-guild-helper",
-    "version":  "2.0.4",
-    "publishedAt":  "2026-12-16T07:45:26+08:00",
-    "changelog":  "悬停详情恢复单元格旁浮窗并增加350ms防误触延迟；新主播流水档位调整为周期内第1/2/3周期分别对应3k/6k/8k",
+    "version":  "2.0.5",
+    "publishedAt":  "2026-12-16T07:56:00+08:00",
+    "changelog":  "悬停详情延迟调整至500ms；旧版biliext.srelm.cn更新源自动迁移至上海阿里云统一更新服务(update.srelm.cn)，弹窗优先跳转统一门户下载",
     "downloadUrl":  "https://update.srelm.cn/apps/bili-guild-helper",
     "pageUrl":  "https://update.srelm.cn/apps/bili-guild-helper",
-    "assetId":  "ext:2.0.4",
-    "filename":  "bili-guild-helper-v2.0.4.zip",
-    "size":  91078,
-    "sha256":  "4cc6f2cfd5510141ad02886f4c6d2425f63e0d26d01be001598fb96ffdc51ac9",
+    "assetId":  "ext:2.0.5",
+    "filename":  "bili-guild-helper-v2.0.5.zip",
+    "size":  91384,
+    "sha256":  "e3c9d828ac38280070e04c4750a5cbe39e0c174e9ba1267de9b068b9ddd7542f",
     "ticketApi":  "https://update.srelm.cn",
     "fallbackUrls":  [
-                         "https://github.com/Hello-Moeka/bili-guild-helper/releases/download/v2.0.4/bili-guild-helper-v2.0.4.zip"
+                         "https://github.com/Hello-Moeka/bili-guild-helper/releases/download/v2.0.5/bili-guild-helper-v2.0.5.zip"
                      ]
 }

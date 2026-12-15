@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "B站公会中心 & 直播辅助套件",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "description": "集成B站公会中心「主播常用信息」全宽页与去水印，以及B站直播全功能信息标注/星光下单、可开关的直播隐身观看。",
   "permissions": [
     "storage",

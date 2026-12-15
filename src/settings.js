@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'gah_settings';
   const UPDATE_STATE_KEY = 'gah_update_state';
+  const LEGACY_UPDATE_MANIFEST_RE = /^https?:\/\/biliext\.srelm\.cn\/latest\.json\/?(?:\?.*)?$/i;
 
   const DEFAULT_SETTINGS = Object.freeze({
     watermarkKill: true,
@@ -37,6 +38,14 @@
     'updateAutoCheck'
   ];
 
+  function migrateUpdateManifestUrl(url) {
+    const trimmed = String(url || '').trim();
+    if (LEGACY_UPDATE_MANIFEST_RE.test(trimmed)) {
+      return DEFAULT_SETTINGS.updateManifestUrl;
+    }
+    return trimmed;
+  }
+
   function normalizeSettings(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
     const out = { ...DEFAULT_SETTINGS };
@@ -52,7 +61,7 @@
       out.cacheToken = src.cacheToken.trim();
     }
     if (typeof src.updateManifestUrl === 'string') {
-      out.updateManifestUrl = src.updateManifestUrl.trim();
+      out.updateManifestUrl = migrateUpdateManifestUrl(src.updateManifestUrl);
     }
     return out;
   }

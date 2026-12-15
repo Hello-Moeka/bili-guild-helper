@@ -138,7 +138,7 @@
   }
 
   function getExtVersion() {
-    return (typeof chrome !== 'undefined' && chrome.runtime?.getManifest?.()?.version) || '2.0.1';
+    return (typeof chrome !== 'undefined' && chrome.runtime?.getManifest?.()?.version) || '2.0.5';
   }
 
   function formatCheckTime(ts) {
@@ -168,9 +168,13 @@
         els.updateBannerChangelog.classList.toggle('hidden', !logText);
       }
       if (hasUpdate && els.updateDownloadBtn) {
-        const dl = st.downloadUrl || st.pageUrl;
-        els.updateDownloadBtn.disabled = !dl;
-        els.updateDownloadBtn.textContent = dl ? '下载新版 ZIP' : '暂无下载链接';
+        const target = st.pageUrl || st.downloadUrl;
+        els.updateDownloadBtn.disabled = !target;
+        els.updateDownloadBtn.textContent = target
+          ? st.pageUrl
+            ? '前往下载新版'
+            : '下载新版 ZIP'
+          : '暂无下载链接';
       }
     }
 
@@ -389,7 +393,7 @@
 
     if (els.updateDownloadBtn) {
       els.updateDownloadBtn.addEventListener('click', async () => {
-        const target = currentUpdateState?.downloadUrl || currentUpdateState?.pageUrl;
+        const target = currentUpdateState?.pageUrl || currentUpdateState?.downloadUrl;
         if (!target) return;
         await chrome.tabs.create({ url: target });
       });
