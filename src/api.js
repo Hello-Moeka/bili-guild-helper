@@ -46,6 +46,12 @@
     { tier: 2, label: '20,000元', short: '2w', target: 20000 }
   ];
 
+  const NEW_ANCHOR_REVENUE_TIERS = {
+    1: { tier: 1, label: '3,000元', short: '3k', target: 3000 },
+    2: { tier: 2, label: '6,000元', short: '6k', target: 6000 },
+    3: { tier: 3, label: '8,000元', short: '8k', target: 8000 }
+  };
+
   const PERIOD26_MAP = {
     1: '首播1~30天',
     2: '首播31~60天',
@@ -264,7 +270,7 @@
     const hasTodayValidDay = Boolean(options.hasTodayValidDay);
     const remainingMonthHours = Math.max(0, (endOfMonth.getTime() - now.getTime()) / 3600000);
 
-    const hasRevenueData = Boolean(monthlyRow);
+    const hasMonthlyRow = Boolean(monthlyRow);
     const isNew =
       options.isNew !== undefined
         ? Boolean(options.isNew)
@@ -273,26 +279,36 @@
     const supportRecord = options.supportRecord || null;
     const activeTiers = isNew ? DURATION_TIERS.slice(0, 1) : DURATION_TIERS;
 
-    const curCoin = hasRevenueData ? Math.round(parseFormattedNum(monthlyRow.break_coin) * 100) / 100 : 0;
-    const validCoin = hasRevenueData ? Math.round(parseFormattedNum(monthlyRow.total_coin) * 100) / 100 : 0;
+    const monthlyCoin = hasMonthlyRow ? Math.round(parseFormattedNum(monthlyRow.break_coin) * 100) / 100 : 0;
+    const validCoin = hasMonthlyRow ? Math.round(parseFormattedNum(monthlyRow.total_coin) * 100) / 100 : 0;
 
     let policyScope = isNew ? 'monthly_fallback' : 'monthly';
+    let revenuePolicyScope = isNew ? 'monthly_fallback' : 'monthly';
+    let revenuePeriodNum = 0;
+    let hasRevenueData = hasMonthlyRow;
+    let curCoin = monthlyCoin;
+    let activeRevenueTiers = REVENUE_TIERS;
     let cycleNotStarted = false;
     let periodLabel = monthLabel;
     let cycleRangeShort = '';
-    let curDays = hasRevenueData ? parseLiveDays(monthlyRow.valid_live_day) : 0;
-    let curHours = hasRevenueData ? parseLiveHours(monthlyRow.valid_live_time) : 0;
+    let curDays = hasMonthlyRow ? parseLiveDays(monthlyRow.valid_live_day) : 0;
+    let curHours = hasMonthlyRow ? parseLiveHours(monthlyRow.valid_live_time) : 0;
     let remainingDaysInclToday = remainingDaysInclTodayMonthly;
     let remainingDaysAfterToday = remainingDaysAfterTodayMonthly;
     let remainingPeriodHours = remainingMonthHours;
 
     if (isNew && policy26Record && policy26Record.status !== 'finished') {
       policyScope = 'new_cycle';
+      revenuePolicyScope = 'new_cycle';
+      hasRevenueData = true;
       if (policy26Record.status === 'not_live') {
         cycleNotStarted = true;
         periodLabel = policy26Record.periodLabel || '尚未开启周期';
         curDays = 0;
         curHours = 0;
+        curCoin = 0;
+        revenuePeriodNum = 1;
+        activeRevenueTiers = [NEW_ANCHOR_REVENUE_TIERS[1]];
         remainingDaysInclToday = 30;
         remainingDaysAfterToday = 30;
         remainingPeriodHours = 720;
@@ -303,6 +319,11 @@
           policy26Record.validLiveSec > 0
             ? Math.round((policy26Record.validLiveSec / 3600) * 100) / 100
             : Number(policy26Record.validLiveHours ?? 0);
+        const rawP = Number(policy26Record.periodCode || 1);
+        revenuePeriodNum = rawP >= 1 ? rawP : 1;
+        const tierKey = Math.min(3, Math.max(1, revenuePeriodNum));
+        activeRevenueTiers = [NEW_ANCHOR_REVENUE_TIERS[tierKey]];
+        curCoin = Math.round(parseFormattedNum(policy26Record.revenueCoin) * 100) / 100;
 
         const startParts = parseDateYmdParts(policy26Record.scheduleStartDate);
         let endParts = parseDateYmdParts(policy26Record.scheduleEndDate);
@@ -354,7 +375,7 @@
       : hasTodayValidDay
         ? remainingDaysAfterToday
         : remainingDaysInclToday;
-    const hasDurationData = hasRevenueData || policyScope === 'new_cycle';
+    const hasDurationData = hasMonthlyRow || policyScope === 'new_cycle';
     const hasData = hasRevenueData || hasDurationData;
 
     const durationTiers = activeTiers.map((t) => {
@@ -421,7 +442,7 @@
     }
     const nextDurationTier = durationTiers.find((dt) => !dt.achieved) || null;
 
-    const revenueTiers = REVENUE_TIERS.map((t) => {
+    const revenueTiers = activeRevenueTiers.map((t) => {
       const achieved = hasRevenueData && curCoin >= t.target;
       const gap = Math.max(0, Math.round((t.target - curCoin) * 100) / 100);
       const pct = Math.min(100, Math.round((curCoin / t.target) * 1000) / 10);
@@ -439,6 +460,8 @@
       hasRevenueData,
       hasDurationData,
       policyScope,
+      revenuePolicyScope,
+      revenuePeriodNum,
       cycleNotStarted,
       periodLabel,
       cycleRangeShort,
@@ -454,6 +477,7 @@
       curDays,
       curHours,
       curCoin,
+      monthlyCoin,
       validCoin,
       isNew,
       maxDurationTier: activeTiers.length,

@@ -1,16 +1,16 @@
 {
     "appId":  "bili-guild-helper",
-    "version":  "2.0.3",
-    "publishedAt":  "2026-12-16T07:37:46+08:00",
-    "changelog":  "CTR移至封面右侧；新主播时长任务改为按新主播周期20天80h计算、老主播维持自然月三档；悬停详情改为350ms延迟右下角固定停靠卡片并支持固定/关闭；修复非本月维度下巡检排序口径错位并放宽大公会遍历上限",
+    "version":  "2.0.4",
+    "publishedAt":  "2026-12-16T07:45:26+08:00",
+    "changelog":  "悬停详情恢复单元格旁浮窗并增加350ms防误触延迟；新主播流水档位调整为周期内第1/2/3周期分别对应3k/6k/8k",
     "downloadUrl":  "https://update.srelm.cn/apps/bili-guild-helper",
     "pageUrl":  "https://update.srelm.cn/apps/bili-guild-helper",
-    "assetId":  "ext:2.0.3",
-    "filename":  "bili-guild-helper-v2.0.3.zip",
-    "size":  91285,
-    "sha256":  "7ebe73fd60d645f719c5bb6dcc83f7cd2aafd1de764913cd8a03eb1abcd22a98",
+    "assetId":  "ext:2.0.4",
+    "filename":  "bili-guild-helper-v2.0.4.zip",
+    "size":  91078,
+    "sha256":  "4cc6f2cfd5510141ad02886f4c6d2425f63e0d26d01be001598fb96ffdc51ac9",
     "ticketApi":  "https://update.srelm.cn",
     "fallbackUrls":  [
-                         "https://github.com/Hello-Moeka/bili-guild-helper/releases/download/v2.0.3/bili-guild-helper-v2.0.3.zip"
+                         "https://github.com/Hello-Moeka/bili-guild-helper/releases/download/v2.0.4/bili-guild-helper-v2.0.4.zip"
                      ]
 }

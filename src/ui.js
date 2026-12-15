@@ -101,8 +101,6 @@
       this._supportHideTimer = null;
       this._hoverShowTimer = null;
       this._mediaShowTimer = null;
-      this._popoverPinned = false;
-      this._activeHoverEl = null;
       this._popoverToken = 0;
 
       const savedPreset = localStorage.getItem(PRESET_STORAGE_KEY);
@@ -250,7 +248,7 @@
                     <th>封面</th>
                     <th class="gah-th-num">最近场次CTR</th>
                     <th>标题</th>
-                    <th class="gah-th-num gah-sortable" data-sort="break_coin" title="含本月流水6k/2w差距提示">总流水<span class="gah-sort-icon">⇅</span></th>
+                    <th class="gah-th-num gah-sortable" data-sort="break_coin" title="含流水达标提示（老主播自然月6k/2w；新主播周期1/2/3期分别为3k/6k/8k）">总流水<span class="gah-sort-icon">⇅</span></th>
                     <th class="gah-th-num gah-sortable" data-sort="valid_live_day">开播天数<span class="gah-sort-icon">⇅</span></th>
                     <th class="gah-th-num gah-sortable" data-sort="valid_live_time" title="含时长达标评估（老主播按自然月三档；新主播按新主播周期20天80h）">开播时长<span class="gah-sort-icon">⇅</span></th>
                     <th class="gah-th-num">大航海</th>
@@ -501,14 +499,6 @@
           if (Number.isInteger(idx) && this.rows[idx]) {
             this.retrySingleRow(idx);
           }
-          return;
-        }
-        if (e.target.closest('a, button')) return;
-        const hoverEl = e.target.closest('[data-hover-type]');
-        if (hoverEl) {
-          clearTimeout(this._hoverShowTimer);
-          this._popoverPinned = true;
-          this.showDetailPopover(hoverEl.dataset.hoverType, Number(hoverEl.dataset.hoverIdx), hoverEl);
         }
       });
 
@@ -579,6 +569,7 @@
           clearTimeout(this._hoverShowTimer);
           clearTimeout(this._mediaShowTimer);
           this._mediaShowTimer = setTimeout(() => {
+            this.hideSupportPopover(true);
             this.showMediaPreview(mediaEl);
           }, 220);
           return;
@@ -586,11 +577,8 @@
         const el = e.target.closest('[data-support-uid], [data-hover-type]');
         if (!el) return;
         if (e.relatedTarget && el.contains(e.relatedTarget)) return;
-        if (this._popoverPinned) return;
-        clearTimeout(this._supportHideTimer);
         clearTimeout(this._hoverShowTimer);
         this._hoverShowTimer = setTimeout(() => {
-          if (this._popoverPinned) return;
           if (el.hasAttribute('data-support-uid')) {
             this.showSupportPopover(el.dataset.supportUid, el);
           } else {
@@ -611,43 +599,14 @@
         if (!el) return;
         if (e.relatedTarget && el.contains(e.relatedTarget)) return;
         clearTimeout(this._hoverShowTimer);
-        if (!this._popoverPinned) {
-          this.hideSupportPopover(false, 480);
-        }
+        this.hideSupportPopover(true);
       });
 
       this.els.tbody.addEventListener('mouseleave', () => {
         clearTimeout(this._hoverShowTimer);
         clearTimeout(this._mediaShowTimer);
+        this.hideSupportPopover(true);
         this.hideMediaPreview();
-        if (!this._popoverPinned) {
-          this.hideSupportPopover(false, 480);
-        }
-      });
-
-      this.els.supportPopover.addEventListener('mouseenter', () => {
-        clearTimeout(this._supportHideTimer);
-      });
-
-      this.els.supportPopover.addEventListener('mouseleave', () => {
-        if (!this._popoverPinned) {
-          this.hideSupportPopover(false, 240);
-        }
-      });
-
-      this.els.supportPopover.addEventListener('click', (e) => {
-        const closeBtn = e.target.closest('[data-pop-close]');
-        if (closeBtn) {
-          this.hideSupportPopover(true);
-          return;
-        }
-        const pinBtn = e.target.closest('[data-pop-pin]');
-        if (pinBtn) {
-          this._popoverPinned = !this._popoverPinned;
-          this.els.supportPopover.classList.toggle('is-pinned', this._popoverPinned);
-          pinBtn.classList.toggle('active', this._popoverPinned);
-          pinBtn.title = this._popoverPinned ? '取消固定（恢复自动隐藏）' : '固定窗口（方便移入查看或复制）';
-        }
       });
 
       const scrollWrap = this.mountEl.querySelector('.gah-table-scroll');
@@ -657,10 +616,8 @@
           () => {
             clearTimeout(this._hoverShowTimer);
             clearTimeout(this._mediaShowTimer);
+            this.hideSupportPopover(true);
             this.hideMediaPreview();
-            if (!this._popoverPinned) {
-              this.hideSupportPopover(true);
-            }
           },
           { passive: true }
         );
@@ -670,10 +627,8 @@
         () => {
           clearTimeout(this._hoverShowTimer);
           clearTimeout(this._mediaShowTimer);
+          this.hideSupportPopover(true);
           this.hideMediaPreview();
-          if (!this._popoverPinned) {
-            this.hideSupportPopover(true);
-          }
         },
         { passive: true }
       );
@@ -1482,7 +1437,32 @@
       let revPolicySubHtml = '';
       let durPolicySubHtml = '';
       if (mp && (mp.hasRevenueData ?? mp.hasData)) {
-        if (!mp.nextRevenueTier) {
+        if (mp.isNew && mp.revenuePolicyScope === 'new_cycle') {
+          const t0 = mp.revenueTiers[0];
+          const pTag = mp.revenuePeriodNum >= 1 ? `${mp.revenuePeriodNum}周期` : '周期';
+          if (mp.cycleNotStarted) {
+            revPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill muted" title="新主播1周期流水目标：3,000元（待首播开启周期）">待启·目标3k</span></div>`;
+          } else if (!mp.nextRevenueTier) {
+            revPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill ok" title="新主播${escapeHtml(
+              pTag
+            )}(${escapeHtml(mp.cycleRangeShort || mp.periodLabel)})流水目标${escapeHtml(
+              t0.label
+            )}，本周期已达¥${escapeHtml(formatMoney(mp.curCoin))}">${escapeHtml(pTag)}满${escapeHtml(
+              t0.short
+            )}✓</span></div>`;
+          } else {
+            const nearTh = t0.target <= 3000 ? 1000 : 2000;
+            revPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill ${
+              t0.gap <= nearTh ? 'warn' : 'muted'
+            }" title="新主播${escapeHtml(pTag)}(${escapeHtml(
+              mp.cycleRangeShort || mp.periodLabel
+            )})流水目标${escapeHtml(t0.label)}，本周期已产出¥${escapeHtml(
+              formatMoney(mp.curCoin)
+            )}">${escapeHtml(pTag)}差${escapeHtml(formatCompactGap(t0.gap))}→${escapeHtml(
+              t0.short
+            )}</span></div>`;
+          }
+        } else if (!mp.nextRevenueTier) {
           revPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill ok">月满2w✓</span></div>`;
         } else if (mp.revenueTiers[0].achieved) {
           revPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill info">月过6k·差${escapeHtml(
@@ -1738,8 +1718,8 @@
         '是否新主播',
         '新主播评级结果',
         '所处新主播周期',
-        '本月流水(元)',
-        '距6k差额(元)',
+        '考核流水(元)',
+        '距主目标差额(元)',
         '距2w差额(元)',
         '本月时长达标情况',
         '时长达标(20天80h)可行性',
@@ -1810,8 +1790,8 @@
           sup ? sup.gradeResult : '',
           sup ? sup.periodText : '',
           mp && (mp.hasRevenueData ?? mp.hasData) ? mp.curCoin : '',
-          mp && (mp.hasRevenueData ?? mp.hasData) ? mp.revenueTiers[0].gap : '',
-          mp && (mp.hasRevenueData ?? mp.hasData) ? mp.revenueTiers[1].gap : '',
+          mp && (mp.hasRevenueData ?? mp.hasData) ? mp.revenueTiers[0]?.gap ?? '' : '',
+          mp && (mp.hasRevenueData ?? mp.hasData) ? mp.revenueTiers[1]?.gap ?? '' : '',
           mp && (mp.hasDurationData ?? mp.hasData)
             ? mp.isNew
               ? mp.policyScope === 'new_cycle'
@@ -1874,12 +1854,20 @@
       }
       if (filterKey === 'near_6k') {
         return Boolean(
-          mp && (mp.hasRevenueData ?? mp.hasData) && !mp.revenueTiers[0].achieved && mp.revenueTiers[0].gap <= 2000
+          mp &&
+            (mp.hasRevenueData ?? mp.hasData) &&
+            mp.revenueTiers[0] &&
+            !mp.revenueTiers[0].achieved &&
+            mp.revenueTiers[0].gap <= 2000
         );
       }
       if (filterKey === 'near_2w') {
         return Boolean(
-          mp && (mp.hasRevenueData ?? mp.hasData) && !mp.revenueTiers[1].achieved && mp.revenueTiers[1].gap <= 5000
+          mp &&
+            (mp.hasRevenueData ?? mp.hasData) &&
+            mp.revenueTiers[1] &&
+            !mp.revenueTiers[1].achieved &&
+            mp.revenueTiers[1].gap <= 5000
         );
       }
       if (filterKey === 'policy26') {
@@ -1947,7 +1935,7 @@
         })
         .join('');
       const p26Hint = this.policy26Month ? ` ｜ 26年任务口径 ${this.policy26Month}` : '';
-      this.els.quickBar.innerHTML = `<span class="gah-qbar-label">全量巡检：</span><div class="gah-qbar-chips">${chipsHtml}</div><span class="gah-qbar-hint">支持跨页全量筛选，停顿0.35s或点击指标在右下角看明细${escapeHtml(
+      this.els.quickBar.innerHTML = `<span class="gah-qbar-label">全量巡检：</span><div class="gah-qbar-chips">${chipsHtml}</div><span class="gah-qbar-hint">支持跨页全量筛选，悬停停顿0.35s看明细${escapeHtml(
         p26Hint
       )}</span>`;
     }
@@ -2150,16 +2138,13 @@
             ? '点击单元格跳转至新主播扶持管理 ↗'
             : '点击单元格跳转至26年任务政策 ↗';
 
-      const rowObj = this.rows.find((r) => String(r.uid) === uidKey) || null;
-      const streamerName = rowObj?.uname || '';
       pop.classList.toggle('gah-popover-wide', Boolean(hasQualityModel || p26));
       pop.classList.toggle('gah-popover-compact', Boolean(sup && p26));
       pop.innerHTML = `
-        ${this.buildPopoverHeader(
-          sup && p26 ? '新主播扶持与26年周期任务' : sup ? '近3月新主播扶持详情' : '26年新主播周期任务',
-          sup ? sup.supportStatus : p26.statusLabel,
-          streamerName
-        )}
+        <div class="gah-sp-header">
+          <span>${sup && p26 ? '新主播扶持与26年周期任务' : sup ? '近3月新主播扶持详情' : '26年新主播周期任务'}</span>
+          <span class="gah-sp-badge">${escapeHtml(sup ? sup.supportStatus : p26.statusLabel)}</span>
+        </div>
         ${supportHtml}
         ${p26Html}
         <div class="gah-sp-footer">${escapeHtml(footerNote)}</div>
@@ -2185,45 +2170,34 @@
       }
     }
 
-    setActiveHoverEl(el) {
-      if (this._activeHoverEl && this._activeHoverEl !== el) {
-        this._activeHoverEl.classList.remove('gah-hover-active');
-      }
-      this._activeHoverEl = el || null;
-      if (this._activeHoverEl) {
-        this._activeHoverEl.classList.add('gah-hover-active');
-      }
-    }
-
-    buildPopoverHeader(title, badge, streamerName = '') {
-      return `
-        <div class="gah-sp-header">
-          <div class="gah-sp-header-left">
-            ${streamerName ? `<span class="gah-sp-streamer">${escapeHtml(streamerName)}</span>` : ''}
-            <span>${escapeHtml(title)}</span>
-          </div>
-          <div class="gah-sp-header-right">
-            ${badge ? `<span class="gah-sp-badge">${escapeHtml(badge)}</span>` : ''}
-            <button type="button" class="gah-sp-icon-btn ${
-              this._popoverPinned ? 'active' : ''
-            }" data-pop-pin="1" title="${
-              this._popoverPinned ? '取消固定（恢复自动隐藏）' : '固定窗口（方便移入查看或复制）'
-            }">📌</button>
-            <button type="button" class="gah-sp-icon-btn" data-pop-close="1" title="关闭 (Esc)">✕</button>
-          </div>
-        </div>
-      `;
-    }
-
-    positionPopover(anchorEl, _preferRight = false) {
+    positionPopover(anchorEl, preferRight = false) {
       const pop = this.els.supportPopover;
       if (!pop || !anchorEl) return;
-      pop.style.left = '';
-      pop.style.top = '';
-      pop.style.visibility = '';
-      pop.classList.toggle('is-pinned', this._popoverPinned);
+
+      pop.style.visibility = 'hidden';
       pop.classList.remove('hidden');
-      this.setActiveHoverEl(anchorEl);
+
+      const rect = anchorEl.getBoundingClientRect();
+      const popRect = pop.getBoundingClientRect();
+      let left;
+      if (preferRight) {
+        left = rect.right + 10;
+        if (left + popRect.width > window.innerWidth - 8) {
+          left = Math.max(8, rect.left - popRect.width - 10);
+        }
+      } else {
+        left = rect.left - popRect.width - 10;
+        if (left < 8) {
+          left = Math.min(window.innerWidth - popRect.width - 8, rect.right + 10);
+        }
+      }
+      left = Math.max(8, Math.min(left, window.innerWidth - popRect.width - 8));
+      let top = rect.top + rect.height / 2 - popRect.height / 2;
+      top = Math.min(Math.max(8, top), Math.max(8, window.innerHeight - popRect.height - 8));
+
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+      pop.style.visibility = '';
     }
 
     showDetailPopover(type, idx, anchorEl) {
@@ -2275,16 +2249,20 @@
         ];
         if (e?.monthlyPolicy && (e.monthlyPolicy.hasRevenueData ?? e.monthlyPolicy.hasData)) {
           const mp = e.monthlyPolicy;
+          const isNewCycleRev = mp.isNew && mp.revenuePolicyScope === 'new_cycle';
           const barsHtml = mp.revenueTiers
             .map((rt) => {
               const cls = rt.achieved ? 'ok' : rt.pct >= 70 ? 'warn' : '';
               const statusText = rt.achieved
                 ? `已达标 ✓（${rt.pct}%）`
                 : `差 ${formatMoney(rt.gap)}元（${rt.pct}%）`;
+              const rowLabel = isNewCycleRev
+                ? `第${mp.revenuePeriodNum}周期 ${rt.label} 档位`
+                : `${rt.label} 档位`;
               return `
                 <div class="gah-bar-row">
                   <div class="gah-bar-meta">
-                    <span>${escapeHtml(rt.label)} 档位</span>
+                    <span>${escapeHtml(rowLabel)}</span>
                     <span class="gah-mini-pill ${rt.achieved ? 'ok' : 'info'}">${escapeHtml(statusText)}</span>
                   </div>
                   <div class="gah-bar-track"><div class="gah-bar-fill ${cls}" style="width:${rt.pct}%"></div></div>
@@ -2292,11 +2270,21 @@
               `;
             })
             .join('');
+          const revTitle = isNewCycleRev
+            ? mp.cycleNotStarted
+              ? '新主播周期流水目标（暂未开播 · 1/2/3周期3k/6k/8k）'
+              : `新主播第${mp.revenuePeriodNum}周期（${mp.cycleRangeShort || mp.periodLabel}）流水达标进度`
+            : `自然月（${mp.monthLabel}）流水达标进度`;
+          const revBadge = isNewCycleRev
+            ? mp.cycleNotStarted
+              ? '待首播'
+              : `本周期 ¥${formatMoney(mp.curCoin)}`
+            : `本月 ¥${formatMoney(mp.curCoin)}`;
           extraHtml += `
             <div class="gah-trend-box">
               <div class="gah-trend-head">
-                <span class="gah-trend-title">自然月（${escapeHtml(mp.monthLabel)}）流水达标进度</span>
-                <span class="gah-sp-badge">本月 ¥${formatMoney(mp.curCoin)}</span>
+                <span class="gah-trend-title">${escapeHtml(revTitle)}</span>
+                <span class="gah-sp-badge">${escapeHtml(revBadge)}</span>
               </div>
               <div class="gah-bar-list">${barsHtml}</div>
             </div>
@@ -2602,7 +2590,10 @@
           : '';
 
       pop.innerHTML = `
-        ${this.buildPopoverHeader(title, badge, type === 'anchor' ? '' : row.uname || '')}
+        <div class="gah-sp-header">
+          <span>${escapeHtml(title)}</span>
+          ${badge ? `<span class="gah-sp-badge">${escapeHtml(badge)}</span>` : ''}
+        </div>
         ${gridHtml}
         ${extraHtml}
       `;
@@ -2914,27 +2905,22 @@
       return `${chartHtml}${dimsHtml ? `<div class="gah-qdim-grid">${dimsHtml}</div>` : ''}`;
     }
 
-    hideSupportPopover(immediate = false, delayMs = 240) {
+    hideSupportPopover(immediate = false) {
       clearTimeout(this._supportHideTimer);
       const pop = this.els.supportPopover;
       if (!pop) return;
       if (immediate) {
         clearTimeout(this._hoverShowTimer);
-        this._popoverPinned = false;
         this._popoverToken += 1;
-        pop.classList.remove('is-pinned');
         pop.classList.add('hidden');
-        this.setActiveHoverEl(null);
         return;
       }
       const tokenSnapshot = this._popoverToken;
       this._supportHideTimer = setTimeout(() => {
-        if (tokenSnapshot !== this._popoverToken || this._popoverPinned) return;
+        if (tokenSnapshot !== this._popoverToken) return;
         this._popoverToken += 1;
-        pop.classList.remove('is-pinned');
         pop.classList.add('hidden');
-        this.setActiveHoverEl(null);
-      }, delayMs);
+      }, 120);
     }
 
     openLightbox(src, title, sub) {
