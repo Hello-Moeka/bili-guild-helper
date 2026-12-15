@@ -94,10 +94,15 @@
       this.quickFilter = 'all';
       this.quickFullRows = null;
       this.quickSourceIsMonthly = false;
+      this.quickFullSynced = false;
       this.quickCounts = {};
       this.sumData = null;
       this.policyOkSummary = null;
       this._supportHideTimer = null;
+      this._hoverShowTimer = null;
+      this._mediaShowTimer = null;
+      this._popoverPinned = false;
+      this._activeHoverEl = null;
       this._popoverToken = 0;
 
       const savedPreset = localStorage.getItem(PRESET_STORAGE_KEY);
@@ -243,15 +248,15 @@
                   <tr>
                     <th class="gah-col-sticky">主播</th>
                     <th>封面</th>
+                    <th class="gah-th-num">最近场次CTR</th>
                     <th>标题</th>
                     <th class="gah-th-num gah-sortable" data-sort="break_coin" title="含本月流水6k/2w差距提示">总流水<span class="gah-sort-icon">⇅</span></th>
                     <th class="gah-th-num gah-sortable" data-sort="valid_live_day">开播天数<span class="gah-sort-icon">⇅</span></th>
-                    <th class="gah-th-num gah-sortable" data-sort="valid_live_time" title="含自然月20天80h/22天100h/25天125h达标评估">开播时长<span class="gah-sort-icon">⇅</span></th>
+                    <th class="gah-th-num gah-sortable" data-sort="valid_live_time" title="含时长达标评估（老主播按自然月三档；新主播按新主播周期20天80h）">开播时长<span class="gah-sort-icon">⇅</span></th>
                     <th class="gah-th-num">大航海</th>
                     <th class="gah-th-num">粉丝数</th>
                     <th class="gah-th-num">最近场次流水</th>
                     <th class="gah-th-num">最近场次付费</th>
-                    <th class="gah-th-num">最近场次CTR</th>
                     <th>常驻开播分区</th>
                     <th>运营经纪人</th>
                     <th title="含近3月扶持评级与26年新主播周期任务">新主播 / 扶持与任务</th>
@@ -343,6 +348,7 @@
           this.state.page = 1;
           this.quickFilter = 'all';
           this.quickFullRows = null;
+          this.quickFullSynced = false;
           this.quickCounts = {};
           this.sumData = null;
           this.policyOkSummary = null;
@@ -355,6 +361,7 @@
         this.state.page = 1;
         this.quickFilter = 'all';
         this.quickFullRows = null;
+        this.quickFullSynced = false;
         this.quickCounts = {};
         this.policyOkSummary = null;
         this.loadData();
@@ -396,6 +403,7 @@
         this.updateSortHeaders();
         this.quickFilter = 'all';
         this.quickFullRows = null;
+        this.quickFullSynced = false;
         this.quickCounts = {};
         this.sumData = null;
         this.policyOkSummary = null;
@@ -410,6 +418,7 @@
         this.quickFilter = key;
         this.state.page = 1;
         this.quickFullRows = null;
+        this.quickFullSynced = false;
         this.renderQuickBar();
         if (key === 'all') {
           this.loadData();
@@ -425,6 +434,7 @@
         this.policyOkSummary = null;
         if (this.quickFilter !== 'all') {
           this.quickFullRows = null;
+          this.quickFullSynced = false;
           this.loadQuickFilterPage(true);
         } else {
           this.loadData(true);
@@ -451,7 +461,8 @@
           if (this.quickFilter !== 'all' && Array.isArray(this.quickFullRows)) {
             if (this.quickFullRows.some((r) => r._isLivingStub)) {
               this.quickFullRows = null;
-            } else {
+              this.quickFullSynced = false;
+            } else if (!(this.quickSourceIsMonthly && this.state.preset !== 'month' && !this.quickFullSynced)) {
               this.sortQuickFullRows();
             }
             this.loadQuickFilterPage(false);
@@ -490,6 +501,14 @@
           if (Number.isInteger(idx) && this.rows[idx]) {
             this.retrySingleRow(idx);
           }
+          return;
+        }
+        if (e.target.closest('a, button')) return;
+        const hoverEl = e.target.closest('[data-hover-type]');
+        if (hoverEl) {
+          clearTimeout(this._hoverShowTimer);
+          this._popoverPinned = true;
+          this.showDetailPopover(hoverEl.dataset.hoverType, Number(hoverEl.dataset.hoverIdx), hoverEl);
         }
       });
 
@@ -557,36 +576,78 @@
         const mediaEl = e.target.closest('[data-media-preview]');
         if (mediaEl) {
           if (e.relatedTarget && mediaEl.contains(e.relatedTarget)) return;
-          this.hideSupportPopover(true);
-          this.showMediaPreview(mediaEl);
+          clearTimeout(this._hoverShowTimer);
+          clearTimeout(this._mediaShowTimer);
+          this._mediaShowTimer = setTimeout(() => {
+            this.showMediaPreview(mediaEl);
+          }, 220);
           return;
         }
         const el = e.target.closest('[data-support-uid], [data-hover-type]');
         if (!el) return;
         if (e.relatedTarget && el.contains(e.relatedTarget)) return;
-        if (el.hasAttribute('data-support-uid')) {
-          this.showSupportPopover(el.dataset.supportUid, el);
-        } else {
-          this.showDetailPopover(el.dataset.hoverType, Number(el.dataset.hoverIdx), el);
-        }
+        if (this._popoverPinned) return;
+        clearTimeout(this._supportHideTimer);
+        clearTimeout(this._hoverShowTimer);
+        this._hoverShowTimer = setTimeout(() => {
+          if (this._popoverPinned) return;
+          if (el.hasAttribute('data-support-uid')) {
+            this.showSupportPopover(el.dataset.supportUid, el);
+          } else {
+            this.showDetailPopover(el.dataset.hoverType, Number(el.dataset.hoverIdx), el);
+          }
+        }, 350);
       });
 
       this.els.tbody.addEventListener('mouseout', (e) => {
         const mediaEl = e.target.closest('[data-media-preview]');
         if (mediaEl) {
           if (e.relatedTarget && mediaEl.contains(e.relatedTarget)) return;
+          clearTimeout(this._mediaShowTimer);
           this.hideMediaPreview();
           return;
         }
         const el = e.target.closest('[data-support-uid], [data-hover-type]');
         if (!el) return;
         if (e.relatedTarget && el.contains(e.relatedTarget)) return;
-        this.hideSupportPopover(true);
+        clearTimeout(this._hoverShowTimer);
+        if (!this._popoverPinned) {
+          this.hideSupportPopover(false, 480);
+        }
       });
 
       this.els.tbody.addEventListener('mouseleave', () => {
-        this.hideSupportPopover(true);
+        clearTimeout(this._hoverShowTimer);
+        clearTimeout(this._mediaShowTimer);
         this.hideMediaPreview();
+        if (!this._popoverPinned) {
+          this.hideSupportPopover(false, 480);
+        }
+      });
+
+      this.els.supportPopover.addEventListener('mouseenter', () => {
+        clearTimeout(this._supportHideTimer);
+      });
+
+      this.els.supportPopover.addEventListener('mouseleave', () => {
+        if (!this._popoverPinned) {
+          this.hideSupportPopover(false, 240);
+        }
+      });
+
+      this.els.supportPopover.addEventListener('click', (e) => {
+        const closeBtn = e.target.closest('[data-pop-close]');
+        if (closeBtn) {
+          this.hideSupportPopover(true);
+          return;
+        }
+        const pinBtn = e.target.closest('[data-pop-pin]');
+        if (pinBtn) {
+          this._popoverPinned = !this._popoverPinned;
+          this.els.supportPopover.classList.toggle('is-pinned', this._popoverPinned);
+          pinBtn.classList.toggle('active', this._popoverPinned);
+          pinBtn.title = this._popoverPinned ? '取消固定（恢复自动隐藏）' : '固定窗口（方便移入查看或复制）';
+        }
       });
 
       const scrollWrap = this.mountEl.querySelector('.gah-table-scroll');
@@ -594,8 +655,12 @@
         scrollWrap.addEventListener(
           'scroll',
           () => {
-            this.hideSupportPopover(true);
+            clearTimeout(this._hoverShowTimer);
+            clearTimeout(this._mediaShowTimer);
             this.hideMediaPreview();
+            if (!this._popoverPinned) {
+              this.hideSupportPopover(true);
+            }
           },
           { passive: true }
         );
@@ -603,8 +668,12 @@
       window.addEventListener(
         'scroll',
         () => {
-          this.hideSupportPopover(true);
+          clearTimeout(this._hoverShowTimer);
+          clearTimeout(this._mediaShowTimer);
           this.hideMediaPreview();
+          if (!this._popoverPinned) {
+            this.hideSupportPopover(true);
+          }
         },
         { passive: true }
       );
@@ -649,7 +718,8 @@
       let pageLivingCount = 0;
       let policyKnown = 0;
       let policyAchieved = 0;
-      let tier1 = 0;
+      let pageNewOk = 0;
+      let pageOldTier1 = 0;
       let tier2 = 0;
       let tier3 = 0;
 
@@ -663,10 +733,16 @@
         const mp = r._enriched?.monthlyPolicy;
         if (mp && mp.hasData) {
           policyKnown += 1;
-          if (mp.achievedDurationTier >= 1) policyAchieved += 1;
-          if (mp.achievedDurationTier >= 1) tier1 += 1;
-          if (mp.achievedDurationTier >= 2) tier2 += 1;
-          if (mp.achievedDurationTier >= 3) tier3 += 1;
+          if (mp.achievedDurationTier >= 1) {
+            policyAchieved += 1;
+            if (mp.isNew) {
+              pageNewOk += 1;
+            } else {
+              pageOldTier1 += 1;
+              if (mp.achievedDurationTier >= 2) tier2 += 1;
+              if (mp.achievedDurationTier >= 3) tier3 += 1;
+            }
+          }
         }
       }
 
@@ -729,21 +805,35 @@
         this.els.kpiLiving.title = `全公会共 ${this.livingMap.size} 人在播；点击下方“直播中”可查看筛选范围内全部在播`;
       }
 
+      const isNewFilter = String(this.state.isNew ?? '0');
       if (this.policyOkSummary) {
         const s = this.policyOkSummary;
-        this.els.kpiPolicyLabel.textContent = hasTopFilter ? '筛选本月时长达标' : '全公会本月时长达标';
+        this.els.kpiPolicyLabel.textContent = hasTopFilter ? '筛选时长达标' : '全公会时长达标';
         this.els.kpiPolicy.textContent = `${s.total} 人`;
-        this.els.kpiPolicy.title = s.beforeDay20
-          ? '自然月尚未满20天，1档(20天80h)暂不可达成'
-          : `全量统计｜1档(20天80h): ${s.tier1}人 ｜ 2档(22天100h): ${s.tier2}人 ｜ 3档(25天125h): ${s.tier3}人`;
+        if (s.beforeDay20 && isNewFilter === '2') {
+          this.els.kpiPolicy.title = '自然月尚未满20天，老主播基础时长要求(20天80h)暂不可达成';
+        } else if (isNewFilter === '1') {
+          this.els.kpiPolicy.title = `全量统计｜新主播按周期达标(20天80h): ${s.newOk ?? s.total}人`;
+        } else if (isNewFilter === '2') {
+          this.els.kpiPolicy.title = `全量统计｜老主播自然月 1档(20天80h): ${s.oldTier1 ?? s.tier1}人 ｜ 2档(22天100h): ${s.tier2}人 ｜ 3档(25天125h): ${s.tier3}人`;
+        } else {
+          this.els.kpiPolicy.title = `全量统计｜新主播(按周期20天80h): ${s.newOk ?? 0}人 ｜ 老主播(按自然月) 1档: ${s.oldTier1 ?? 0}人 / 2档: ${s.tier2}人 / 3档: ${s.tier3}人`;
+        }
       } else {
-        this.els.kpiPolicyLabel.textContent = '本月时长达标';
+        this.els.kpiPolicyLabel.textContent = '时长达标';
         this.els.kpiPolicy.textContent =
           policyKnown > 0 ? `${policyAchieved} / ${policyKnown} 人` : '计算中...';
-        this.els.kpiPolicy.title =
-          policyKnown > 0
-            ? `本页已补全｜1档(20天80h): ${tier1}人 ｜ 2档(22天100h): ${tier2}人 ｜ 3档(25天125h): ${tier3}人`
-            : '正在按服务端排序统计全量达标人数...';
+        if (policyKnown > 0) {
+          if (isNewFilter === '1') {
+            this.els.kpiPolicy.title = `本页已补全｜新主播按周期达标(20天80h): ${pageNewOk}人`;
+          } else if (isNewFilter === '2') {
+            this.els.kpiPolicy.title = `本页已补全｜老主播自然月 1档(20天80h): ${pageOldTier1}人 ｜ 2档(22天100h): ${tier2}人 ｜ 3档(25天125h): ${tier3}人`;
+          } else {
+            this.els.kpiPolicy.title = `本页已补全｜新主播(按周期20天80h): ${pageNewOk}人 ｜ 老主播(按自然月) 1档: ${pageOldTier1}人 / 2档: ${tier2}人 / 3档: ${tier3}人`;
+          }
+        } else {
+          this.els.kpiPolicy.title = '正在统计全量达标人数...';
+        }
       }
     }
 
@@ -755,8 +845,11 @@
       this.rows[idx] = baseRow;
       this.updateSingleRow(idx, baseRow);
       try {
+        const uidKey = String(baseRow.uid);
         const enrichedRow = await this.api.enrichAnchor(baseRow, true, {
-          isMonthlyView: this.state.preset === 'month'
+          isMonthlyView: this.state.preset === 'month',
+          policy26Record: this.policy26Map.get(uidKey) || null,
+          supportRecord: this.supportMap.get(uidKey) || null
         });
         if (token !== this.loadToken) return;
         this.rows[idx] = enrichedRow;
@@ -878,6 +971,8 @@
       this.api
         .fetchFullQuickFilter('policy_ok', {
           filters,
+          policy26Map: this.policy26Map,
+          supportMap: this.supportMap,
           forceRefresh
         })
         .then((res) => {
@@ -887,16 +982,25 @@
             this.quickCounts.policy_ok = res.tierStats.total;
           } else {
             const list = Array.isArray(res?.rows) ? res.rows : [];
+            let newOk = 0;
+            let oldTier1 = 0;
             let tier2 = 0;
             let tier3 = 0;
             for (const r of list) {
-              const d = this.api.parseLiveDays(r.valid_live_day);
-              const h = this.api.parseLiveHours(r.valid_live_time);
-              if (d >= 22 && h >= 100) tier2 += 1;
-              if (d >= 25 && h >= 125) tier3 += 1;
+              if (Number(r.is_new) === 1) {
+                newOk += 1;
+              } else {
+                oldTier1 += 1;
+                const d = this.api.parseLiveDays(r.valid_live_day);
+                const h = this.api.parseLiveHours(r.valid_live_time);
+                if (d >= 22 && h >= 100) tier2 += 1;
+                if (d >= 25 && h >= 125) tier3 += 1;
+              }
             }
             this.policyOkSummary = {
               total: list.length,
+              newOk,
+              oldTier1,
               tier1: list.length,
               tier2,
               tier3,
@@ -910,8 +1014,33 @@
         .catch(() => {});
     }
 
+    async syncQuickFullRowsToCurrentRange(filters, token) {
+      if (
+        !this.quickSourceIsMonthly ||
+        this.state.preset === 'month' ||
+        this.quickFullSynced ||
+        !Array.isArray(this.quickFullRows) ||
+        this.quickFullRows.length === 0 ||
+        !this.api.fetchAnchorsByUids
+      ) {
+        return;
+      }
+      this.setStatus(
+        `正在同步 ${this.quickFullRows.length} 名命中主播的当前时间口径数据以精准排序...`,
+        { progress: 55 }
+      );
+      const allUids = this.quickFullRows.map((r) => String(r.uid));
+      const hydrated = await this.api.fetchAnchorsByUids(allUids, filters);
+      if (token !== this.loadToken) return;
+      const byUid = new Map(hydrated.map((h) => [String(h.uid), h]));
+      this.quickFullRows = this.quickFullRows.map((orig) => byUid.get(String(orig.uid)) || orig);
+      this.quickFullSynced = true;
+      this.quickSourceIsMonthly = false;
+    }
+
     async loadData(forceRefresh = false) {
       const token = ++this.loadToken;
+      this.hideSupportPopover(true);
       const timeParams = this.getTimeParams();
 
       if (this.state.preset === 'custom') {
@@ -991,6 +1120,7 @@
         this.rows = items;
         this.quickFilter = 'all';
         this.quickFullRows = null;
+        this.quickFullSynced = false;
         this.allTotalCount = Number(listData?.count || 0);
         this.quickCounts.all = this.allTotalCount;
         this.totalCount = this.allTotalCount;
@@ -1019,7 +1149,14 @@
         await this.api.runWithConcurrency(
           items,
           4,
-          (anchor) => this.api.enrichAnchor(anchor, forceRefresh, { isMonthlyView }),
+          (anchor) => {
+            const uidKey = String(anchor.uid);
+            return this.api.enrichAnchor(anchor, forceRefresh, {
+              isMonthlyView,
+              policy26Record: this.policy26Map.get(uidKey) || null,
+              supportRecord: this.supportMap.get(uidKey) || null
+            });
+          },
           (done, total, enrichedRow, idx) => {
             if (token !== this.loadToken) return;
             this.rows[idx] = enrichedRow;
@@ -1056,6 +1193,7 @@
 
     async loadQuickFilterPage(forceRefresh = false) {
       const token = ++this.loadToken;
+      this.hideSupportPopover(true);
       const filterKey = this.quickFilter;
       const filters = this.getSelectedFilters();
 
@@ -1114,13 +1252,24 @@
 
           this.quickFullRows = Array.isArray(res?.rows) ? [...res.rows] : [];
           this.quickSourceIsMonthly = Boolean(res?.sourceIsMonthly);
+          this.quickFullSynced = false;
           this.quickCounts[filterKey] = this.quickFullRows.length;
           if (filterKey === 'policy_ok' && res?.tierStats) {
             this.policyOkSummary = res.tierStats;
           }
-          if (this.state.orderBy && this.state.orderType && !res?.lazyLiving) {
-            this.sortQuickFullRows();
+        }
+
+        if (
+          this.state.orderBy &&
+          this.state.orderType &&
+          Array.isArray(this.quickFullRows) &&
+          !this.quickFullRows.some((r) => r._isLivingStub)
+        ) {
+          if (this.quickSourceIsMonthly && this.state.preset !== 'month' && !this.quickFullSynced) {
+            await this.syncQuickFullRowsToCurrentRange(filters, token);
+            if (token !== this.loadToken) return;
           }
+          this.sortQuickFullRows();
         }
 
         if (!this.policyOkSummary && filterKey !== 'policy_ok') {
@@ -1182,7 +1331,14 @@
         await this.api.runWithConcurrency(
           pageRows,
           4,
-          (anchor) => this.api.enrichAnchor(anchor, forceRefresh, { isMonthlyView }),
+          (anchor) => {
+            const uidKey = String(anchor.uid);
+            return this.api.enrichAnchor(anchor, forceRefresh, {
+              isMonthlyView,
+              policy26Record: this.policy26Map.get(uidKey) || null,
+              supportRecord: this.supportMap.get(uidKey) || null
+            });
+          },
           (done, total, enrichedRow, idx) => {
             if (token !== this.loadToken) return;
             this.rows[idx] = enrichedRow;
@@ -1325,7 +1481,7 @@
 
       let revPolicySubHtml = '';
       let durPolicySubHtml = '';
-      if (mp && mp.hasData) {
+      if (mp && (mp.hasRevenueData ?? mp.hasData)) {
         if (!mp.nextRevenueTier) {
           revPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill ok">月满2w✓</span></div>`;
         } else if (mp.revenueTiers[0].achieved) {
@@ -1338,8 +1494,61 @@
             gap <= 2000 ? 'warn' : 'muted'
           }">月差${escapeHtml(formatCompactGap(gap))}→6k</span></div>`;
         }
+      }
 
-        if (!mp.nextDurationTier) {
+      if (mp && (mp.hasDurationData ?? mp.hasData)) {
+        if (mp.isNew && mp.policyScope === 'new_cycle') {
+          const cycleTitle = mp.cycleRangeShort
+            ? `新主播周期(${mp.cycleRangeShort})要求：20天80h`
+            : '新主播周期要求：20天80h';
+          if (mp.cycleNotStarted) {
+            durPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill muted" title="${escapeHtml(
+              cycleTitle
+            )}">待开启周期</span></div>`;
+          } else if (!mp.nextDurationTier) {
+            durPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill ok" title="${escapeHtml(
+              cycleTitle
+            )}">周期达标✓</span></div>`;
+          } else {
+            const nt = mp.nextDurationTier;
+            const parts = [];
+            if (nt.needDays > 0) parts.push(`${nt.needDays}天`);
+            if (nt.needHours > 0) parts.push(`${nt.needHours}h`);
+            const gapText = parts.join('');
+            if (nt.canAchieve) {
+              durPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill ${
+                nt.status === 'intense' ? 'warn' : 'info'
+              }" title="${escapeHtml(cycleTitle)}">差${escapeHtml(gapText)}·${
+                nt.status === 'intense' ? '周期冲刺' : '周期可达'
+              }</span></div>`;
+            } else {
+              durPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill danger" title="${escapeHtml(
+                cycleTitle
+              )}">周期不可达(差${escapeHtml(gapText)})</span></div>`;
+            }
+          }
+        } else if (mp.isNew) {
+          if (!mp.nextDurationTier) {
+            durPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill ok" title="未匹配到26周期记录，按自然月20天80h兜底评估">月已达标✓</span></div>`;
+          } else {
+            const nt = mp.nextDurationTier;
+            const parts = [];
+            if (nt.needDays > 0) parts.push(`${nt.needDays}天`);
+            if (nt.needHours > 0) parts.push(`${nt.needHours}h`);
+            const gapText = parts.join('');
+            if (nt.canAchieve) {
+              durPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill ${
+                nt.status === 'intense' ? 'warn' : 'info'
+              }" title="未匹配到26周期记录，按自然月20天80h兜底评估">差${escapeHtml(gapText)}·${
+                nt.status === 'intense' ? '月冲刺' : '月可达'
+              }</span></div>`;
+            } else {
+              durPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill danger" title="未匹配到26周期记录，按自然月20天80h兜底评估">月不可达(差${escapeHtml(
+                gapText
+              )})</span></div>`;
+            }
+          }
+        } else if (!mp.nextDurationTier) {
           durPolicySubHtml = `<div class="gah-subtext"><span class="gah-mini-pill ok">月满3档✓</span></div>`;
         } else {
           const nt = mp.nextDurationTier;
@@ -1410,6 +1619,7 @@
             </div>
           </td>
           <td>${coverHtml}</td>
+          <td class="gah-td-num gah-hoverable" data-hover-type="session_ctr" data-hover-idx="${idx}">${sessionCtrHtml}</td>
           <td>
             <div class="gah-title-cell" title="${escapeHtml(titleText)}">${escapeHtml(titleText)}</div>
           </td>
@@ -1426,7 +1636,6 @@
           <td class="gah-td-num gah-num gah-hoverable" data-hover-type="fans" data-hover-idx="${idx}">${formatNumber(row.fans_num)}</td>
           <td class="gah-td-num gah-hoverable" data-hover-type="session_income" data-hover-idx="${idx}">${sessionIncomeHtml}</td>
           <td class="gah-td-num gah-hoverable" data-hover-type="session_pay" data-hover-idx="${idx}">${sessionPayHtml}</td>
-          <td class="gah-td-num gah-hoverable" data-hover-type="session_ctr" data-hover-idx="${idx}">${sessionCtrHtml}</td>
           <td>
             <div title="${escapeHtml(areaSource)}">${escapeHtml(areaText)}</div>
             ${areaSource === '直播间分区(周期内未开播兜底)' ? '<div class="gah-subtext">直播间分区</div>' : ''}
@@ -1515,6 +1724,7 @@
         '房间号',
         '主播头像',
         '封面',
+        '最近场次封面CTR(%)',
         '标题',
         '总流水(元)',
         '开播天数',
@@ -1523,7 +1733,6 @@
         '粉丝数',
         '最近场次单场流水(元)',
         '最近场次单场付费人数',
-        '最近场次封面CTR(%)',
         '常驻开播分区',
         '运营经纪人',
         '是否新主播',
@@ -1532,8 +1741,8 @@
         '本月流水(元)',
         '距6k差额(元)',
         '距2w差额(元)',
-        '本月时长达标档',
-        '1档(20天80h)可行性',
+        '本月时长达标情况',
+        '时长达标(20天80h)可行性',
         '26年新主播周期',
         '26年任务阶段',
         '26年周期数据',
@@ -1586,6 +1795,7 @@
           row.room_id || '',
           row.face_url || '',
           row._cover || '',
+          e.sessionCtr ?? '',
           row._title || '',
           row.break_coin ?? '',
           row.valid_live_day || '',
@@ -1594,22 +1804,33 @@
           row.fans_num ?? '',
           e.sessionIncome ?? '',
           e.sessionPayCount ?? (e.noRecentSession || e.noQualifiedSession ? '' : '待更新'),
-          e.sessionCtr ?? '',
           row._areaText || row.area || '',
           row.staff_uname || '',
           Number(row.is_new) === 1 ? '是' : '否',
           sup ? sup.gradeResult : '',
           sup ? sup.periodText : '',
-          mp && mp.hasData ? mp.curCoin : '',
-          mp && mp.hasData ? mp.revenueTiers[0].gap : '',
-          mp && mp.hasData ? mp.revenueTiers[1].gap : '',
-          mp && mp.hasData ? `${mp.achievedDurationTier}档 (${mp.curDays}天${mp.curHours}h)` : '',
-          mp && mp.hasData
-            ? mp.durationTiers[0].achieved
-              ? '已达1档'
-              : mp.durationTiers[0].canAchieve
-                ? `可实现(${mp.durationTiers[0].reason})`
-                : `不可实现(${mp.durationTiers[0].reason})`
+          mp && (mp.hasRevenueData ?? mp.hasData) ? mp.curCoin : '',
+          mp && (mp.hasRevenueData ?? mp.hasData) ? mp.revenueTiers[0].gap : '',
+          mp && (mp.hasRevenueData ?? mp.hasData) ? mp.revenueTiers[1].gap : '',
+          mp && (mp.hasDurationData ?? mp.hasData)
+            ? mp.isNew
+              ? mp.policyScope === 'new_cycle'
+                ? mp.cycleNotStarted
+                  ? '新主播待开启周期 (0天0h)'
+                  : `${mp.achievedDurationTier >= 1 ? '新主播周期已达标' : '新主播周期未达标'} (${mp.curDays}天${mp.curHours}h)`
+                : `${mp.achievedDurationTier >= 1 ? '新主播自然月已达标' : '新主播自然月未达标'} (${mp.curDays}天${mp.curHours}h)`
+              : `${mp.achievedDurationTier}档 (${mp.curDays}天${mp.curHours}h)`
+            : '',
+          mp && (mp.hasDurationData ?? mp.hasData)
+            ? mp.cycleNotStarted
+              ? '待首播开启30天周期'
+              : mp.durationTiers[0].achieved
+                ? mp.isNew
+                  ? '已达标'
+                  : '已达1档'
+                : mp.durationTiers[0].canAchieve
+                  ? `可实现(${mp.durationTiers[0].reason})`
+                  : `不可实现(${mp.durationTiers[0].reason})`
             : '',
           p26 ? p26.periodLabel : '',
           p26 ? p26.stageLabel : '',
@@ -1646,19 +1867,19 @@
         return row._liveStatus != null ? row._liveStatus === 1 : Number(row.is_living) === 1;
       }
       if (filterKey === 'policy_ok') {
-        return Boolean(mp && mp.hasData && mp.achievedDurationTier >= 1);
+        return Boolean(mp && (mp.hasDurationData ?? mp.hasData) && mp.achievedDurationTier >= 1);
       }
       if (filterKey === 'policy_impossible') {
-        return Boolean(mp && mp.hasData && mp.durationTiers[0] && !mp.durationTiers[0].canAchieve);
+        return Boolean(mp && (mp.hasDurationData ?? mp.hasData) && mp.durationTiers[0] && !mp.durationTiers[0].canAchieve);
       }
       if (filterKey === 'near_6k') {
         return Boolean(
-          mp && mp.hasData && !mp.revenueTiers[0].achieved && mp.revenueTiers[0].gap <= 2000
+          mp && (mp.hasRevenueData ?? mp.hasData) && !mp.revenueTiers[0].achieved && mp.revenueTiers[0].gap <= 2000
         );
       }
       if (filterKey === 'near_2w') {
         return Boolean(
-          mp && mp.hasData && !mp.revenueTiers[1].achieved && mp.revenueTiers[1].gap <= 5000
+          mp && (mp.hasRevenueData ?? mp.hasData) && !mp.revenueTiers[1].achieved && mp.revenueTiers[1].gap <= 5000
         );
       }
       if (filterKey === 'policy26') {
@@ -1675,8 +1896,8 @@
       const defs = [
         { key: 'all', label: '全部' },
         { key: 'living', label: '直播中' },
-        { key: 'policy_ok', label: '本月已达时长档' },
-        { key: 'policy_impossible', label: '本月1档不可达' },
+        { key: 'policy_ok', label: '时长已达标' },
+        { key: 'policy_impossible', label: '时长不可达' },
         { key: 'near_6k', label: '距6k差≤2k' },
         { key: 'near_2w', label: '距2w差≤5k' },
         { key: 'policy26', label: '26年新主播任务' },
@@ -1689,6 +1910,7 @@
           String(this.state.isNew ?? '0') !== '0' ||
           this.state.search
       );
+      const isOnlyOldFilter = String(this.state.isNew ?? '0') === '2';
       const now = new Date(Date.now() + new Date().getTimezoneOffset() * 60000 + 8 * 3600000);
       const dayOfMonth = now.getDate();
       const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -1702,8 +1924,8 @@
         if (key === 'living' && !hasTopFilter && this.livingMap instanceof Map) {
           return String(this.livingMap.size);
         }
-        if (key === 'policy_ok' && dayOfMonth < 20) return '0';
-        if (key === 'policy_impossible' && maxPossibleAddDays >= 20 && remHours >= 80) return '0';
+        if (key === 'policy_ok' && isOnlyOldFilter && dayOfMonth < 20) return '0';
+        if (key === 'policy_impossible' && isOnlyOldFilter && maxPossibleAddDays >= 20 && remHours >= 80) return '0';
         if (key === 'suggest_report' && !hasTopFilter && this.supportMap instanceof Map) {
           let cnt = 0;
           for (const sup of this.supportMap.values()) {
@@ -1725,7 +1947,7 @@
         })
         .join('');
       const p26Hint = this.policy26Month ? ` ｜ 26年任务口径 ${this.policy26Month}` : '';
-      this.els.quickBar.innerHTML = `<span class="gah-qbar-label">全量巡检：</span><div class="gah-qbar-chips">${chipsHtml}</div><span class="gah-qbar-hint">支持跨页全量筛选，悬停数据看明细${escapeHtml(
+      this.els.quickBar.innerHTML = `<span class="gah-qbar-label">全量巡检：</span><div class="gah-qbar-chips">${chipsHtml}</div><span class="gah-qbar-hint">支持跨页全量筛选，停顿0.35s或点击指标在右下角看明细${escapeHtml(
         p26Hint
       )}</span>`;
     }
@@ -1928,13 +2150,16 @@
             ? '点击单元格跳转至新主播扶持管理 ↗'
             : '点击单元格跳转至26年任务政策 ↗';
 
+      const rowObj = this.rows.find((r) => String(r.uid) === uidKey) || null;
+      const streamerName = rowObj?.uname || '';
       pop.classList.toggle('gah-popover-wide', Boolean(hasQualityModel || p26));
       pop.classList.toggle('gah-popover-compact', Boolean(sup && p26));
       pop.innerHTML = `
-        <div class="gah-sp-header">
-          <span>${sup && p26 ? '新主播扶持与26年周期任务' : sup ? '近3月新主播扶持详情' : '26年新主播周期任务'}</span>
-          <span class="gah-sp-badge">${escapeHtml(sup ? sup.supportStatus : p26.statusLabel)}</span>
-        </div>
+        ${this.buildPopoverHeader(
+          sup && p26 ? '新主播扶持与26年周期任务' : sup ? '近3月新主播扶持详情' : '26年新主播周期任务',
+          sup ? sup.supportStatus : p26.statusLabel,
+          streamerName
+        )}
         ${supportHtml}
         ${p26Html}
         <div class="gah-sp-footer">${escapeHtml(footerNote)}</div>
@@ -1960,34 +2185,45 @@
       }
     }
 
-    positionPopover(anchorEl, preferRight = false) {
+    setActiveHoverEl(el) {
+      if (this._activeHoverEl && this._activeHoverEl !== el) {
+        this._activeHoverEl.classList.remove('gah-hover-active');
+      }
+      this._activeHoverEl = el || null;
+      if (this._activeHoverEl) {
+        this._activeHoverEl.classList.add('gah-hover-active');
+      }
+    }
+
+    buildPopoverHeader(title, badge, streamerName = '') {
+      return `
+        <div class="gah-sp-header">
+          <div class="gah-sp-header-left">
+            ${streamerName ? `<span class="gah-sp-streamer">${escapeHtml(streamerName)}</span>` : ''}
+            <span>${escapeHtml(title)}</span>
+          </div>
+          <div class="gah-sp-header-right">
+            ${badge ? `<span class="gah-sp-badge">${escapeHtml(badge)}</span>` : ''}
+            <button type="button" class="gah-sp-icon-btn ${
+              this._popoverPinned ? 'active' : ''
+            }" data-pop-pin="1" title="${
+              this._popoverPinned ? '取消固定（恢复自动隐藏）' : '固定窗口（方便移入查看或复制）'
+            }">📌</button>
+            <button type="button" class="gah-sp-icon-btn" data-pop-close="1" title="关闭 (Esc)">✕</button>
+          </div>
+        </div>
+      `;
+    }
+
+    positionPopover(anchorEl, _preferRight = false) {
       const pop = this.els.supportPopover;
       if (!pop || !anchorEl) return;
-
-      pop.style.visibility = 'hidden';
-      pop.classList.remove('hidden');
-
-      const rect = anchorEl.getBoundingClientRect();
-      const popRect = pop.getBoundingClientRect();
-      let left;
-      if (preferRight) {
-        left = rect.right + 10;
-        if (left + popRect.width > window.innerWidth - 8) {
-          left = Math.max(8, rect.left - popRect.width - 10);
-        }
-      } else {
-        left = rect.left - popRect.width - 10;
-        if (left < 8) {
-          left = Math.min(window.innerWidth - popRect.width - 8, rect.right + 10);
-        }
-      }
-      left = Math.max(8, Math.min(left, window.innerWidth - popRect.width - 8));
-      let top = rect.top + rect.height / 2 - popRect.height / 2;
-      top = Math.min(Math.max(8, top), Math.max(8, window.innerHeight - popRect.height - 8));
-
-      pop.style.left = `${Math.round(left)}px`;
-      pop.style.top = `${Math.round(top)}px`;
+      pop.style.left = '';
+      pop.style.top = '';
       pop.style.visibility = '';
+      pop.classList.toggle('is-pinned', this._popoverPinned);
+      pop.classList.remove('hidden');
+      this.setActiveHoverEl(anchorEl);
     }
 
     showDetailPopover(type, idx, anchorEl) {
@@ -2037,7 +2273,7 @@
           ['星云流水', `${formatMoney(row.nebula_total_coin)}元`],
           ['语音连麦流水', `${formatMoney(row.multi_voice_guest_coin)}元`]
         ];
-        if (e?.monthlyPolicy?.hasData) {
+        if (e?.monthlyPolicy && (e.monthlyPolicy.hasRevenueData ?? e.monthlyPolicy.hasData)) {
           const mp = e.monthlyPolicy;
           const barsHtml = mp.revenueTiers
             .map((rt) => {
@@ -2079,7 +2315,8 @@
         }
       } else if (type === 'live') {
         isWide = true;
-        title = '开播与互动明细及月度时长档';
+        const isNewDuration = Boolean(e?.monthlyPolicy?.isNew ?? Number(row.is_new) === 1);
+        title = isNewDuration ? '开播与互动明细及新主播时长要求' : '开播与互动明细及月度时长档';
         badge = row.valid_live_day || '-';
         kvRows = [
           ['有效开播时长', row.valid_live_time || '-'],
@@ -2093,7 +2330,7 @@
           ['周期违规次数', row.penalty_count != null ? `${formatNumber(row.penalty_count)}次` : '-'],
           ['历史最高直播分', row.max_live_score || '-']
         ];
-        if (e?.monthlyPolicy?.hasData) {
+        if (e?.monthlyPolicy && (e.monthlyPolicy.hasDurationData ?? e.monthlyPolicy.hasData)) {
           const mp = e.monthlyPolicy;
           const tierRowsHtml = mp.durationTiers
             .map((dt) => {
@@ -2104,18 +2341,26 @@
                     ? 'info'
                     : dt.status === 'intense'
                       ? 'warn'
-                      : 'danger';
+                      : dt.status === 'not_started'
+                        ? 'muted'
+                        : 'danger';
               const gapParts = [];
               if (dt.needDays > 0) gapParts.push(`差${dt.needDays}天`);
               if (dt.needHours > 0) gapParts.push(`差${dt.needHours}h`);
-              const gapLabel = dt.achieved ? '已达标 ✓' : gapParts.join(' · ');
+              const gapLabel = dt.achieved
+                ? '已达标 ✓'
+                : dt.status === 'not_started'
+                  ? '待首播'
+                  : gapParts.join(' · ');
               const feasLabel = dt.achieved
                 ? '已达成'
-                : dt.canAchieve
-                  ? dt.status === 'intense'
-                    ? `冲刺(${dt.reason})`
-                    : `可实现(${dt.reason})`
-                  : `不可实现(${dt.reason})`;
+                : dt.status === 'not_started'
+                  ? dt.reason
+                  : dt.canAchieve
+                    ? dt.status === 'intense'
+                      ? `冲刺(${dt.reason})`
+                      : `可实现(${dt.reason})`
+                    : `不可实现(${dt.reason})`;
               return `
                 <div class="gah-tier-row">
                   <span class="gah-tier-name">${escapeHtml(dt.label)}</span>
@@ -2125,11 +2370,21 @@
               `;
             })
             .join('');
+          let durationSectionTitle = `自然月（${mp.monthLabel}）老主播三档达标评估 · 本月已播 ${mp.curDays}天/${mp.curHours}h`;
+          let durationBadge = `最多可再播${mp.maxAddDays}天`;
+          if (mp.isNew && mp.policyScope === 'new_cycle') {
+            durationSectionTitle = mp.cycleNotStarted
+              ? '新主播周期任务（暂未开播）· 要求 20天80h'
+              : `新主播周期（${mp.periodLabel}${mp.cycleRangeShort ? ` · ${mp.cycleRangeShort}` : ''}）· 已播 ${mp.curDays}天/${mp.curHours}h`;
+            durationBadge = mp.cycleNotStarted ? '首播起算30天' : `本周期可再播${mp.maxAddDays}天`;
+          } else if (mp.isNew) {
+            durationSectionTitle = `自然月（${mp.monthLabel}）新主播时长兜底(20天80h) · 本月已播 ${mp.curDays}天/${mp.curHours}h`;
+          }
           extraHtml += `
             <div class="gah-trend-box">
               <div class="gah-trend-head">
-                <span class="gah-trend-title">自然月（${escapeHtml(mp.monthLabel)}）三档达标评估 · 本月已播 ${mp.curDays}天/${mp.curHours}h</span>
-                <span class="gah-sp-badge">最多可再播${mp.maxAddDays}天</span>
+                <span class="gah-trend-title">${escapeHtml(durationSectionTitle)}</span>
+                <span class="gah-sp-badge">${escapeHtml(durationBadge)}</span>
               </div>
               <div class="gah-tier-list">${tierRowsHtml}</div>
             </div>
@@ -2260,6 +2515,7 @@
         }
         isWide = true;
         const isPay = type === 'session_pay';
+        if (!isPay) preferRight = true;
         title = isPay ? '最近合格场次(>1h) · 付费与互动' : '最近合格场次(>1h) · 封面推荐CTR';
         const paySession = e.chosenPaySession || e.chosenSession || null;
         const payBase = e.chosenPayDetail?.base || e.chosenDetail?.base || null;
@@ -2346,10 +2602,7 @@
           : '';
 
       pop.innerHTML = `
-        <div class="gah-sp-header">
-          <span>${escapeHtml(title)}</span>
-          ${badge ? `<span class="gah-sp-badge">${escapeHtml(badge)}</span>` : ''}
-        </div>
+        ${this.buildPopoverHeader(title, badge, type === 'anchor' ? '' : row.uname || '')}
         ${gridHtml}
         ${extraHtml}
       `;
@@ -2661,21 +2914,27 @@
       return `${chartHtml}${dimsHtml ? `<div class="gah-qdim-grid">${dimsHtml}</div>` : ''}`;
     }
 
-    hideSupportPopover(immediate = false) {
+    hideSupportPopover(immediate = false, delayMs = 240) {
       clearTimeout(this._supportHideTimer);
       const pop = this.els.supportPopover;
       if (!pop) return;
       if (immediate) {
+        clearTimeout(this._hoverShowTimer);
+        this._popoverPinned = false;
         this._popoverToken += 1;
+        pop.classList.remove('is-pinned');
         pop.classList.add('hidden');
+        this.setActiveHoverEl(null);
         return;
       }
       const tokenSnapshot = this._popoverToken;
       this._supportHideTimer = setTimeout(() => {
-        if (tokenSnapshot !== this._popoverToken) return;
+        if (tokenSnapshot !== this._popoverToken || this._popoverPinned) return;
         this._popoverToken += 1;
+        pop.classList.remove('is-pinned');
         pop.classList.add('hidden');
-      }, 120);
+        this.setActiveHoverEl(null);
+      }, delayMs);
     }
 
     openLightbox(src, title, sub) {

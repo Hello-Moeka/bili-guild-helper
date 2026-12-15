@@ -703,19 +703,29 @@
 
 .gah-support-popover {
   position: fixed;
+  right: 20px;
+  bottom: 20px;
+  left: auto;
+  top: auto;
   z-index: 99998;
-  width: 320px;
-  max-height: calc(100vh - 16px);
-  overflow: hidden;
-  pointer-events: none;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  pointer-events: auto;
   background: #ffffff;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(31, 39, 66, 0.16);
+  border: 1px solid #dcdfe6;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(31, 39, 66, 0.18);
   padding: 12px 14px;
   font-size: 12px;
   color: #303952;
   line-height: 1.45;
+}
+
+.gah-support-popover.is-pinned {
+  border-color: #1863ff;
+  box-shadow: 0 12px 36px rgba(24, 99, 255, 0.22);
 }
 
 .gah-support-popover.gah-popover-compact {
@@ -741,6 +751,62 @@
   font-size: 13px;
   font-weight: 600;
   color: #1f2742;
+}
+
+.gah-sp-header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.gah-sp-header-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.gah-sp-streamer {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #f0f4ff;
+  color: #1863ff;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gah-sp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #636e95;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gah-sp-icon-btn:hover {
+  background: rgba(24, 99, 255, 0.08);
+  color: #1863ff;
+}
+
+.gah-sp-icon-btn.active {
+  background: rgba(24, 99, 255, 0.14);
+  border-color: rgba(24, 99, 255, 0.35);
+  color: #1863ff;
 }
 
 .gah-sp-badge {
@@ -791,16 +857,21 @@
 }
 
 .gah-hoverable {
-  cursor: default;
-  transition: background-color 0.12s ease;
+  cursor: pointer;
+  transition: background-color 0.12s ease, box-shadow 0.12s ease;
 }
 
 .gah-table tbody td.gah-hoverable:hover {
   background: rgba(24, 99, 255, 0.06);
 }
 
+.gah-hover-active {
+  background: rgba(24, 99, 255, 0.09) !important;
+  box-shadow: inset 0 0 0 1px rgba(24, 99, 255, 0.38);
+}
+
 .gah-support-popover.gah-popover-wide {
-  width: 380px;
+  width: 420px;
 }
 
 .gah-sp-section-title {

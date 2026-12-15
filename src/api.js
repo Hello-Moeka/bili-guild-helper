@@ -226,6 +226,30 @@
     return Number.isFinite(num) ? Math.round((num / 3600) * 100) / 100 : 0;
   }
 
+  function parseDateYmdParts(val) {
+    if (val === null || val === undefined) return null;
+    if (typeof val === 'number' && Number.isFinite(val) && val > 1000000000) {
+      const ms = val > 1e12 ? val : val * 1000;
+      const d = new Date(ms + 8 * 3600000);
+      return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() };
+    }
+    const str = String(val).trim();
+    if (!str || str === '-') return null;
+    if (/^\d{10}$/.test(str)) {
+      const d = new Date(Number(str) * 1000 + 8 * 3600000);
+      return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() };
+    }
+    const mDash = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (mDash) {
+      return { y: Number(mDash[1]), m: Number(mDash[2]), d: Number(mDash[3]) };
+    }
+    const mCompact = str.match(/^(\d{4})(\d{2})(\d{2})$/);
+    if (mCompact) {
+      return { y: Number(mCompact[1]), m: Number(mCompact[2]), d: Number(mCompact[3]) };
+    }
+    return null;
+  }
+
   function computeMonthlyPolicyProgress(monthlyRow, options = {}) {
     const now = options.now instanceof Date ? options.now : getShanghaiDate(0);
     const year = now.getFullYear();
@@ -235,37 +259,139 @@
     const daysInMonth = new Date(year, month, 0).getDate();
     const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
 
-    const remainingDaysInclToday = Math.max(0, daysInMonth - dayOfMonth + 1);
-    const remainingDaysAfterToday = Math.max(0, daysInMonth - dayOfMonth);
+    const remainingDaysInclTodayMonthly = Math.max(0, daysInMonth - dayOfMonth + 1);
+    const remainingDaysAfterTodayMonthly = Math.max(0, daysInMonth - dayOfMonth);
     const hasTodayValidDay = Boolean(options.hasTodayValidDay);
-    const maxAddDays = hasTodayValidDay ? remainingDaysAfterToday : remainingDaysInclToday;
     const remainingMonthHours = Math.max(0, (endOfMonth.getTime() - now.getTime()) / 3600000);
 
-    const hasData = Boolean(monthlyRow);
-    const curDays = hasData ? parseLiveDays(monthlyRow.valid_live_day) : 0;
-    const curHours = hasData ? parseLiveHours(monthlyRow.valid_live_time) : 0;
-    const curCoin = hasData ? Math.round(parseFormattedNum(monthlyRow.break_coin) * 100) / 100 : 0;
-    const validCoin = hasData ? Math.round(parseFormattedNum(monthlyRow.total_coin) * 100) / 100 : 0;
+    const hasRevenueData = Boolean(monthlyRow);
+    const isNew =
+      options.isNew !== undefined
+        ? Boolean(options.isNew)
+        : Number(monthlyRow?.is_new) === 1;
+    const policy26Record = options.policy26Record || null;
+    const supportRecord = options.supportRecord || null;
+    const activeTiers = isNew ? DURATION_TIERS.slice(0, 1) : DURATION_TIERS;
 
-    const durationTiers = DURATION_TIERS.map((t) => {
-      const achieved = hasData && curDays >= t.days && curHours >= t.hours;
+    const curCoin = hasRevenueData ? Math.round(parseFormattedNum(monthlyRow.break_coin) * 100) / 100 : 0;
+    const validCoin = hasRevenueData ? Math.round(parseFormattedNum(monthlyRow.total_coin) * 100) / 100 : 0;
+
+    let policyScope = isNew ? 'monthly_fallback' : 'monthly';
+    let cycleNotStarted = false;
+    let periodLabel = monthLabel;
+    let cycleRangeShort = '';
+    let curDays = hasRevenueData ? parseLiveDays(monthlyRow.valid_live_day) : 0;
+    let curHours = hasRevenueData ? parseLiveHours(monthlyRow.valid_live_time) : 0;
+    let remainingDaysInclToday = remainingDaysInclTodayMonthly;
+    let remainingDaysAfterToday = remainingDaysAfterTodayMonthly;
+    let remainingPeriodHours = remainingMonthHours;
+
+    if (isNew && policy26Record && policy26Record.status !== 'finished') {
+      policyScope = 'new_cycle';
+      if (policy26Record.status === 'not_live') {
+        cycleNotStarted = true;
+        periodLabel = policy26Record.periodLabel || '尚未开启周期';
+        curDays = 0;
+        curHours = 0;
+        remainingDaysInclToday = 30;
+        remainingDaysAfterToday = 30;
+        remainingPeriodHours = 720;
+      } else {
+        periodLabel = policy26Record.periodLabel || '新主播周期';
+        curDays = Number(policy26Record.validDays ?? 0);
+        curHours =
+          policy26Record.validLiveSec > 0
+            ? Math.round((policy26Record.validLiveSec / 3600) * 100) / 100
+            : Number(policy26Record.validLiveHours ?? 0);
+
+        const startParts = parseDateYmdParts(policy26Record.scheduleStartDate);
+        let endParts = parseDateYmdParts(policy26Record.scheduleEndDate);
+        if (!endParts && startParts) {
+          const derivedEnd = new Date(startParts.y, startParts.m - 1, startParts.d + 29);
+          endParts = {
+            y: derivedEnd.getFullYear(),
+            m: derivedEnd.getMonth() + 1,
+            d: derivedEnd.getDate()
+          };
+        }
+
+        const fmtShort = (p) =>
+          p ? `${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}` : '';
+        if (startParts && endParts) {
+          cycleRangeShort = `${fmtShort(startParts)}~${fmtShort(endParts)}`;
+        }
+
+        if (endParts) {
+          const todayStart = new Date(year, month - 1, dayOfMonth, 0, 0, 0, 0);
+          const endDayStart = new Date(endParts.y, endParts.m - 1, endParts.d, 0, 0, 0, 0);
+          const cycleEnd = new Date(endParts.y, endParts.m - 1, endParts.d, 23, 59, 59, 999);
+          remainingDaysAfterToday = Math.max(
+            0,
+            Math.round((endDayStart.getTime() - todayStart.getTime()) / 86400000)
+          );
+          remainingDaysInclToday =
+            endDayStart.getTime() >= todayStart.getTime() ? remainingDaysAfterToday + 1 : 0;
+          remainingPeriodHours = Math.max(0, (cycleEnd.getTime() - now.getTime()) / 3600000);
+        } else if (
+          supportRecord &&
+          supportRecord.periodVal >= 1 &&
+          supportRecord.periodVal <= 3 &&
+          supportRecord.periodDay > 0
+        ) {
+          remainingDaysAfterToday = Math.max(0, 30 - supportRecord.periodDay);
+          remainingDaysInclToday = Math.max(0, 30 - supportRecord.periodDay + 1);
+          const endOfToday = new Date(year, month - 1, dayOfMonth, 23, 59, 59, 999);
+          remainingPeriodHours = Math.max(
+            0,
+            remainingDaysAfterToday * 24 + (endOfToday.getTime() - now.getTime()) / 3600000
+          );
+        }
+      }
+    }
+
+    const maxAddDays = cycleNotStarted
+      ? 30
+      : hasTodayValidDay
+        ? remainingDaysAfterToday
+        : remainingDaysInclToday;
+    const hasDurationData = hasRevenueData || policyScope === 'new_cycle';
+    const hasData = hasRevenueData || hasDurationData;
+
+    const durationTiers = activeTiers.map((t) => {
+      if (cycleNotStarted) {
+        return {
+          ...t,
+          achieved: false,
+          needDays: t.days,
+          needHours: t.hours,
+          daysFeasible: true,
+          hoursFeasible: true,
+          canAchieve: true,
+          avgHoursPerDay: Math.round((t.hours / 30) * 10) / 10,
+          status: 'not_started',
+          reason: '待首播开启30天周期'
+        };
+      }
+
+      const achieved = hasDurationData && curDays >= t.days && curHours >= t.hours;
       const needDays = Math.max(0, t.days - curDays);
       const needHours = Math.max(0, Math.round((t.hours - curHours) * 10) / 10);
       const daysFeasible = needDays <= maxAddDays;
-      const hoursFeasible = needHours <= remainingMonthHours;
+      const hoursFeasible = needHours <= remainingPeriodHours;
       const canAchieve = achieved || (daysFeasible && hoursFeasible);
       const avgHoursPerDay =
         needHours > 0 ? Math.round((needHours / Math.max(1, remainingDaysInclToday)) * 10) / 10 : 0;
 
+      const scopePrefix = policyScope === 'new_cycle' ? '本周期' : '本月';
       let status = 'achieved';
       let reason = '已达标';
       if (!achieved) {
         if (!daysFeasible) {
           status = 'impossible';
-          reason = `仅剩${maxAddDays}天可计有效天(差${needDays}天)`;
+          reason = `${scopePrefix}仅剩${maxAddDays}天可计有效天(差${needDays}天)`;
         } else if (!hoursFeasible) {
           status = 'impossible';
-          reason = `本月仅剩${remainingMonthHours.toFixed(1)}h(差${needHours}h)`;
+          reason = `${scopePrefix}仅剩${remainingPeriodHours.toFixed(1)}h(差${needHours}h)`;
         } else {
           status = avgHoursPerDay > 8 ? 'intense' : 'ok';
           reason =
@@ -296,7 +422,7 @@
     const nextDurationTier = durationTiers.find((dt) => !dt.achieved) || null;
 
     const revenueTiers = REVENUE_TIERS.map((t) => {
-      const achieved = hasData && curCoin >= t.target;
+      const achieved = hasRevenueData && curCoin >= t.target;
       const gap = Math.max(0, Math.round((t.target - curCoin) * 100) / 100);
       const pct = Math.min(100, Math.round((curCoin / t.target) * 1000) / 10);
       return {
@@ -310,6 +436,12 @@
 
     return {
       hasData,
+      hasRevenueData,
+      hasDurationData,
+      policyScope,
+      cycleNotStarted,
+      periodLabel,
+      cycleRangeShort,
       monthLabel,
       dayOfMonth,
       daysInMonth,
@@ -318,10 +450,13 @@
       hasTodayValidDay,
       maxAddDays,
       remainingMonthHours: Math.round(remainingMonthHours * 10) / 10,
+      remainingPeriodHours: Math.round(remainingPeriodHours * 10) / 10,
       curDays,
       curHours,
       curCoin,
       validCoin,
+      isNew,
+      maxDurationTier: activeTiers.length,
       achievedDurationTier,
       nextDurationTier,
       durationTiers,
@@ -589,11 +724,30 @@
   async function enrichAnchor(anchor, forceRefresh = false, options = {}) {
     const uidKey = String(anchor.uid);
     const isMonthlyView = Boolean(options.isMonthlyView);
+    const isNewAnchor = Number(anchor.is_new) === 1;
+    const policy26Record = options.policy26Record || null;
+    const supportRecord = options.supportRecord || null;
     const cached = anchorDetailCache.get(uidKey);
     if (!forceRefresh && cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+      const hasTodayValidDay = Boolean(cached.value.hasTodayValidDay);
       if (isMonthlyView) {
-        const hasTodayValidDay = Boolean(cached.value.hasTodayValidDay);
-        cached.value.monthlyPolicy = computeMonthlyPolicyProgress(anchor, { hasTodayValidDay });
+        cached.value.monthlyPolicy = computeMonthlyPolicyProgress(anchor, {
+          hasTodayValidDay,
+          isNew: isNewAnchor,
+          policy26Record,
+          supportRecord
+        });
+      } else if (
+        isNewAnchor ||
+        (cached.value.monthlyPolicy && cached.value.monthlyPolicy.isNew !== isNewAnchor)
+      ) {
+        const cachedMonthlyRow = monthlyMetricsCache.get(uidKey)?.value || null;
+        cached.value.monthlyPolicy = computeMonthlyPolicyProgress(cachedMonthlyRow, {
+          hasTodayValidDay,
+          isNew: isNewAnchor,
+          policy26Record,
+          supportRecord
+        });
       }
       return mergeAnchorWithEnrich(anchor, cached.value);
     }
@@ -623,7 +777,12 @@
     const hasTodayValidDay = items.some(
       (it) => String(it?.start_time || '').startsWith(todayDash) && getSessionDurationSec(it) >= 1800
     );
-    const monthlyPolicy = computeMonthlyPolicyProgress(monthlyRow, { hasTodayValidDay });
+    const monthlyPolicy = computeMonthlyPolicyProgress(monthlyRow, {
+      hasTodayValidDay,
+      isNew: isNewAnchor,
+      policy26Record,
+      supportRecord
+    });
 
     const latestItem = items[0] || null;
 
@@ -991,6 +1150,8 @@
     return {
       uid: String(item.uid),
       gradeResult,
+      periodVal,
+      periodDay,
       periodText,
       gradeStrategy,
       gradeStatus,
@@ -1054,7 +1215,7 @@
     const firstPage = await fetchSupportPage(0);
     const allItems = Array.isArray(firstPage?.anchor_list) ? [...firstPage.anchor_list] : [];
     const totalCount = Number(firstPage?.total_count || allItems.length || 0);
-    const cappedTotal = Math.min(totalCount, 400);
+    const cappedTotal = Math.min(totalCount, 2000);
 
     if (cappedTotal > 20) {
       const offsets = [];
@@ -1236,7 +1397,7 @@
         month
       }).catch(() => ({ detail: [], total: 0 }));
       const items = Array.isArray(first?.detail) ? [...first.detail] : [];
-      const total = Math.min(Number(first?.total || items.length || 0), 500);
+      const total = Math.min(Number(first?.total || items.length || 0), 2000);
       if (total > 100) {
         const totalPages = Math.ceil(total / 100);
         const pages = [];
@@ -1382,7 +1543,7 @@
     if (remainingUids.length === 0) return matched;
 
     const totalCount = Number(first?.count || 0);
-    const totalPages = Math.min(50, Math.ceil(totalCount / 20));
+    const totalPages = Math.min(200, Math.ceil(totalCount / 20));
     const remainingPages = Math.max(0, totalPages - 1);
     if (remainingPages === 0) return matched;
 
@@ -1400,14 +1561,14 @@
 
     const pages = [];
     for (let p = 2; p <= totalPages; p++) pages.push(p);
-    const rest = await runWithConcurrency(pages, 4, (p) =>
-      fetchAnchorList({ ...baseFilters, page: p, pageSize: 20 }).catch(() => null)
-    );
-    for (const d of rest) {
+    await runWithConcurrency(pages, 4, async (p) => {
+      if (matchedSet.size >= uniqueUids.length) return null;
+      const d = await fetchAnchorList({ ...baseFilters, page: p, pageSize: 20 }).catch(() => null);
       if (d && Array.isArray(d.items)) {
         collect(d.items);
       }
-    }
+      return null;
+    });
     return matched;
   }
 
@@ -1467,7 +1628,7 @@
 
     const scanSortedMonthly = async (orderBy, orderType, rowMatchesFn, shouldStopFn) => {
       const out = [];
-      const MAX_PAGES = 50;
+      const MAX_PAGES = 200;
       for (let page = 1; page <= MAX_PAGES; page++) {
         if (onProgress) onProgress(`正在按服务端排序拉取第 ${page} 页并提前截断...`);
         const data = await fetchAnchorList({
@@ -1551,68 +1712,181 @@
     }
 
     if (filterKey === 'policy_ok') {
-      if (now.getDate() < 20) {
-        return cacheReturn({
-          rows: [],
-          sourceIsMonthly: true,
-          tierStats: { total: 0, tier1: 0, tier2: 0, tier3: 0, beforeDay20: true }
-        });
+      const isNewFilter = String(filters.isNew ?? '0');
+      const p26Map =
+        params.policy26Map instanceof Map
+          ? params.policy26Map
+          : (await fetchPolicy26NewAnchorMap(forceRefresh)).map;
+      const supportMap = params.supportMap instanceof Map ? params.supportMap : null;
+      const staffSet =
+        Array.isArray(filters.staffUids) && filters.staffUids.length > 0
+          ? new Set(filters.staffUids.map(String))
+          : null;
+
+      const rowMap = new Map();
+
+      if (isNewFilter !== '1' && now.getDate() >= 20) {
+        const monthlyRows = await scanSortedMonthly(
+          'valid_live_day',
+          'desc',
+          (r) => {
+            if (parseLiveDays(r.valid_live_day) < 20 || parseLiveHours(r.valid_live_time) < 80) {
+              return false;
+            }
+            const uid = String(r.uid);
+            if (Number(r.is_new) !== 1) return true;
+            const rec = p26Map.get(uid);
+            return !rec || rec.status === 'finished';
+          },
+          (last) => parseLiveDays(last.valid_live_day) < 20
+        );
+        for (const r of monthlyRows) {
+          rowMap.set(String(r.uid), r);
+        }
       }
-      const rows = await scanSortedMonthly(
-        'valid_live_day',
-        'desc',
-        (r) => parseLiveDays(r.valid_live_day) >= 20 && parseLiveHours(r.valid_live_time) >= 80,
-        (last) => parseLiveDays(last.valid_live_day) < 20
-      );
+
+      if (isNewFilter !== '2') {
+        const newOkUids = [];
+        for (const [uid, rec] of p26Map.entries()) {
+          if (!rec || rec.status !== 'ongoing') continue;
+          if (staffSet && rec.staffUid && !staffSet.has(rec.staffUid)) continue;
+          const prog = computeMonthlyPolicyProgress(null, {
+            now,
+            isNew: true,
+            policy26Record: rec,
+            supportRecord: supportMap?.get(uid) || null,
+            hasTodayValidDay: false
+          });
+          if (prog.achievedDurationTier >= 1) {
+            newOkUids.push(uid);
+          }
+        }
+        if (newOkUids.length > 0) {
+          if (onProgress) onProgress(`正在同步 ${newOkUids.length} 名周期达标新主播数据...`);
+          const newRows = await fetchAnchorsByUids(newOkUids, {
+            ...monthlyBaseFilters,
+            isNew: '1'
+          });
+          for (const r of newRows) {
+            if (Number(r.is_new) === 1) {
+              rowMap.set(String(r.uid), r);
+            }
+          }
+        }
+      }
+
+      const rows = Array.from(rowMap.values());
+      let newOk = 0;
+      let oldTier1 = 0;
       let tier2 = 0;
       let tier3 = 0;
       for (const r of rows) {
-        const d = parseLiveDays(r.valid_live_day);
-        const h = parseLiveHours(r.valid_live_time);
-        if (d >= 22 && h >= 100) tier2 += 1;
-        if (d >= 25 && h >= 125) tier3 += 1;
+        if (Number(r.is_new) === 1) {
+          newOk += 1;
+        } else {
+          oldTier1 += 1;
+          const d = parseLiveDays(r.valid_live_day);
+          const h = parseLiveHours(r.valid_live_time);
+          if (d >= 22 && h >= 100) tier2 += 1;
+          if (d >= 25 && h >= 125) tier3 += 1;
+        }
       }
       return cacheReturn({
         rows,
         sourceIsMonthly: true,
-        tierStats: { total: rows.length, tier1: rows.length, tier2, tier3, beforeDay20: false }
+        tierStats: {
+          total: rows.length,
+          newOk,
+          oldTier1,
+          tier1: rows.length,
+          tier2,
+          tier3,
+          beforeDay20: now.getDate() < 20 && isNewFilter === '2'
+        }
       });
     }
 
     if (filterKey === 'policy_impossible') {
-      const year = now.getFullYear();
-      const month = now.getMonth() + 1;
-      const dayOfMonth = now.getDate();
-      const daysInMonth = new Date(year, month, 0).getDate();
-      const maxPossibleAddDays = Math.max(0, daysInMonth - dayOfMonth + 1);
-      const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
-      const remainingMonthHours = Math.max(0, (endOfMonth.getTime() - now.getTime()) / 3600000);
-
-      if (maxPossibleAddDays >= 20 && remainingMonthHours >= 80) {
-        return cacheReturn({ rows: [], sourceIsMonthly: true });
-      }
+      const isNewFilter = String(filters.isNew ?? '0');
+      const p26Map =
+        params.policy26Map instanceof Map
+          ? params.policy26Map
+          : (await fetchPolicy26NewAnchorMap(forceRefresh)).map;
+      const supportMap = params.supportMap instanceof Map ? params.supportMap : null;
+      const staffSet =
+        Array.isArray(filters.staffUids) && filters.staffUids.length > 0
+          ? new Set(filters.staffUids.map(String))
+          : null;
 
       const seenMap = new Map();
-      if (maxPossibleAddDays < 20) {
-        const minReqDays = 20 - maxPossibleAddDays;
-        const byDays = await scanSortedMonthly(
-          'valid_live_day',
-          'asc',
-          (r) => parseLiveDays(r.valid_live_day) < minReqDays,
-          (last) => parseLiveDays(last.valid_live_day) >= minReqDays
-        );
-        for (const r of byDays) seenMap.set(String(r.uid), r);
+
+      if (isNewFilter !== '1') {
+        const year = now.getFullYear();
+        const month = now.getMonth() + 1;
+        const dayOfMonth = now.getDate();
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const maxPossibleAddDays = Math.max(0, daysInMonth - dayOfMonth + 1);
+        const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+        const remainingMonthHours = Math.max(0, (endOfMonth.getTime() - now.getTime()) / 3600000);
+
+        const matchOldOrFallback = (r) => {
+          if (Number(r.is_new) !== 1) return true;
+          if (isNewFilter === '2') return false;
+          const rec = p26Map.get(String(r.uid));
+          return !rec || rec.status === 'finished';
+        };
+
+        if (maxPossibleAddDays < 20) {
+          const minReqDays = 20 - maxPossibleAddDays;
+          const byDays = await scanSortedMonthly(
+            'valid_live_day',
+            'asc',
+            (r) => parseLiveDays(r.valid_live_day) < minReqDays && matchOldOrFallback(r),
+            (last) => parseLiveDays(last.valid_live_day) >= minReqDays
+          );
+          for (const r of byDays) seenMap.set(String(r.uid), r);
+        }
+
+        if (remainingMonthHours < 80) {
+          const minReqHours = 80 - remainingMonthHours;
+          const byHours = await scanSortedMonthly(
+            'valid_live_time',
+            'asc',
+            (r) => parseLiveHours(r.valid_live_time) < minReqHours && matchOldOrFallback(r),
+            (last) => parseLiveHours(last.valid_live_time) >= minReqHours
+          );
+          for (const r of byHours) seenMap.set(String(r.uid), r);
+        }
       }
 
-      if (remainingMonthHours < 80) {
-        const minReqHours = 80 - remainingMonthHours;
-        const byHours = await scanSortedMonthly(
-          'valid_live_time',
-          'asc',
-          (r) => parseLiveHours(r.valid_live_time) < minReqHours,
-          (last) => parseLiveHours(last.valid_live_time) >= minReqHours
-        );
-        for (const r of byHours) seenMap.set(String(r.uid), r);
+      if (isNewFilter !== '2') {
+        const impUids = [];
+        for (const [uid, rec] of p26Map.entries()) {
+          if (!rec || rec.status !== 'ongoing') continue;
+          if (staffSet && rec.staffUid && !staffSet.has(rec.staffUid)) continue;
+          const prog = computeMonthlyPolicyProgress(null, {
+            now,
+            isNew: true,
+            policy26Record: rec,
+            supportRecord: supportMap?.get(uid) || null,
+            hasTodayValidDay: false
+          });
+          if (prog.durationTiers[0] && !prog.durationTiers[0].canAchieve) {
+            impUids.push(uid);
+          }
+        }
+        if (impUids.length > 0) {
+          if (onProgress) onProgress(`正在同步 ${impUids.length} 名周期不可达新主播数据...`);
+          const newRows = await fetchAnchorsByUids(impUids, {
+            ...monthlyBaseFilters,
+            isNew: '1'
+          });
+          for (const r of newRows) {
+            if (Number(r.is_new) === 1) {
+              seenMap.set(String(r.uid), r);
+            }
+          }
+        }
       }
 
       return cacheReturn({ rows: Array.from(seenMap.values()), sourceIsMonthly: true });
