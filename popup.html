@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B站公会 & 直播辅助控制面板</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-shell">
+    <section class="card header-card">
+      <div class="header-top">
+        <div class="title-wrap">
+          <h1 class="title">B站公会 &amp; 直播辅助</h1>
+          <span class="version-pill" id="ext-version-pill">v2.0.1</span>
+        </div>
+        <span class="ctx-pill" id="tab-context-badge">检测页面...</span>
+      </div>
+      <button id="open-btn" type="button" class="primary-btn">打开公会中心「主播常用信息」</button>
+    </section>
+
+    <section class="card update-banner hidden" id="update-banner">
+      <div class="update-banner-top">
+        <div class="title-wrap">
+          <span class="update-banner-tag">发现新版本</span>
+          <span class="update-banner-ver" id="update-banner-ver"></span>
+        </div>
+      </div>
+      <div class="update-changelog hidden" id="update-banner-changelog"></div>
+      <div class="btn-row">
+        <button type="button" class="sec-btn primary" id="update-download-btn">下载新版 ZIP</button>
+        <button type="button" class="sec-btn" id="update-open-ext-btn">打开扩展管理</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <span class="section-title">公会后台</span>
+      </div>
+      <div class="row">
+        <div class="row-info">
+          <div class="row-title-line">
+            <span class="row-title">公会后台去水印</span>
+          </div>
+          <span class="row-desc">CSS 隐藏全屏水印，不删 DOM 防白屏 · 即时生效</span>
+        </div>
+        <label class="switch" title="开关公会后台去水印">
+          <input type="checkbox" id="toggle-watermarkKill" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <span class="section-title">直播隐身观看</span>
+        <span class="badge badge-stealth-off" id="stealth-status-pill">已关闭</span>
+      </div>
+      <div class="row">
+        <div class="row-info">
+          <div class="row-title-line">
+            <span class="row-title">隐身登录观看</span>
+            <span class="badge badge-muted">默认关闭</span>
+          </div>
+          <span class="row-desc">屏蔽进房广播与心跳、匿名连接并自动补回弹幕昵称</span>
+        </div>
+        <label class="switch" title="开关隐身观看（切换后需刷新直播间生效）">
+          <input type="checkbox" id="toggle-stealthEnabled" />
+          <span class="slider stealth-slider"></span>
+        </label>
+      </div>
+      <div class="reload-banner hidden" id="stealth-reload-banner">
+        <span>隐身状态已变更，刷新直播间页面后生效</span>
+        <button type="button" class="mini-btn hidden" id="reload-tab-btn">刷新当前页</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <span class="section-title">直播全功能辅助</span>
+        <label class="switch" title="直播全功能总开关">
+          <input type="checkbox" id="toggle-toolkitEnabled" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toolkit-body" id="toolkit-body">
+        <div class="row">
+          <div class="row-info">
+            <span class="row-title">卡片签约 / 繁星标注</span>
+            <span class="row-desc">直播分区与首页卡片自动显示已签约 / 繁星标签</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-toolkitAutoScan" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            <div class="row-title-line">
+              <span class="row-title">星光下单悬浮面板</span>
+              <span class="badge badge-muted">默认关闭</span>
+            </div>
+            <span class="row-desc">在直播间右下角显示快捷星光下单悬浮窗</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-toolkitOrderPanel" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="chips-block">
+          <div class="chips-title">直播间信息字段展示（点击即时切换）</div>
+          <div class="chip-grid" id="toolkit-chips">
+            <button type="button" class="chip-btn" data-setting-key="toolkitTitle">标题</button>
+            <button type="button" class="chip-btn" data-setting-key="toolkitArea">分区</button>
+            <button type="button" class="chip-btn" data-setting-key="toolkitGuard">舰长数</button>
+            <button type="button" class="chip-btn" data-setting-key="toolkitEnter">进房量</button>
+            <button type="button" class="chip-btn" data-setting-key="toolkitSignStatus">签约/繁星</button>
+            <button type="button" class="chip-btn" data-setting-key="toolkitGuildInfo">所属公会</button>
+          </div>
+        </div>
+
+        <details class="cache-details" id="cache-details">
+          <summary>缓存服务器与密钥设置</summary>
+          <div class="cache-form">
+            <div>
+              <label class="field-label" for="input-cacheServer">缓存服务器地址（留空关闭缓存查询）</label>
+              <input type="text" class="text-input" id="input-cacheServer" placeholder="https://bilimcncache.srelm.cn/" />
+            </div>
+            <div>
+              <label class="field-label" for="input-cacheToken">缓存密钥（留空不使用鉴权）</label>
+              <div class="input-group">
+                <input type="password" class="text-input" id="input-cacheToken" placeholder="输入 Bearer Token" />
+                <button type="button" class="sec-btn" id="toggle-token-vis">显示</button>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="sec-btn primary" id="save-cache-btn">保存缓存配置</button>
+              <button type="button" class="sec-btn" id="reset-cache-btn">恢复默认缓存</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-header update-row-header">
+        <span class="section-title">版本与更新</span>
+        <button type="button" class="sec-btn" id="check-update-btn">检查更新</button>
+      </div>
+      <div class="update-summary" id="update-summary-text">当前 v2.0.1 · 未配置更新源</div>
+      <details class="cache-details" id="update-details">
+        <summary>更新源配置（支持自建 latest.json / GitHub Releases）</summary>
+        <div class="cache-form">
+          <div class="row">
+            <div class="row-info">
+              <span class="row-title">定时检查更新</span>
+              <span class="row-desc">启动及每 6 小时后台静默检测新版本</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-updateAutoCheck" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div>
+            <label class="field-label" for="input-updateManifestUrl">更新清单地址（JSON URL）</label>
+            <input type="text" class="text-input" id="input-updateManifestUrl" placeholder="https://update.srelm.cn/v1/apps/bili-guild-helper/latest.json" />
+          </div>
+          <div class="btn-row">
+            <button type="button" class="sec-btn primary" id="save-update-url-btn">保存并检查</button>
+            <button type="button" class="sec-btn" id="clear-update-url-btn">清空</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <footer class="footer">
+      <span class="status-text" id="popup-status">设置已自动保存</span>
+      <button type="button" class="link-btn" id="reset-all-btn">恢复全部默认</button>
+    </footer>
+  </div>
+
+  <script src="src/settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

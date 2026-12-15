@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B站公会中心 &amp; 直播辅助套件 - 下载与更新教程</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f6f7fa;
+      color: #1f2742;
+      min-height: 100vh;
+      padding: 28px 16px 48px;
+    }
+    .container {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid rgba(151, 160, 195, 0.24);
+      border-radius: 14px;
+      padding: 24px 26px;
+      box-shadow: 0 6px 20px rgba(31, 39, 66, 0.05);
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 21px; font-weight: 700; color: #1f2742; }
+    h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1f2742;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1863ff;
+      background: rgba(24, 99, 255, 0.1);
+    }
+    .pill-hot {
+      color: #ffffff;
+      background: #ff5722;
+      font-size: 11px;
+      padding: 2px 8px;
+    }
+    .pill-rec {
+      color: #0e9f4e;
+      background: rgba(23, 201, 100, 0.12);
+      font-size: 11px;
+      padding: 2px 8px;
+    }
+    .sub { font-size: 13px; color: #636e95; margin-bottom: 16px; line-height: 1.6; }
+    .changelog {
+      background: #fafbfe;
+      border: 1px solid rgba(151, 160, 195, 0.2);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #303952;
+      white-space: pre-wrap;
+      margin-bottom: 18px;
+    }
+    .btn-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .dl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 260px;
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 9px;
+      background: #1863ff;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+    .dl-btn:hover { background: #2f74ff; }
+    .dl-btn[aria-disabled="true"] { background: #97a0c3; pointer-events: none; }
+    .copy-btn {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 9px;
+      border: 1px solid rgba(24, 99, 255, 0.32);
+      background: #ffffff;
+      color: #1863ff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+    .copy-btn:hover { background: rgba(24, 99, 255, 0.06); }
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 680px) {
+      .method-grid { grid-template-columns: 1fr; }
+    }
+    .method-box {
+      border: 1px solid rgba(151, 160, 195, 0.24);
+      border-radius: 10px;
+      padding: 16px;
+      background: #fafbfe;
+    }
+    .method-box.is-primary {
+      border-color: rgba(24, 99, 255, 0.32);
+      background: linear-gradient(180deg, rgba(24, 99, 255, 0.045), #ffffff);
+    }
+    .method-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1f2742;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .steps {
+      padding-left: 18px;
+      font-size: 13px;
+      line-height: 1.75;
+      color: #303952;
+    }
+    .steps li + li { margin-top: 6px; }
+    .tip {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fff7e6;
+      border: 1px solid rgba(212, 107, 8, 0.22);
+      font-size: 12px;
+      line-height: 1.65;
+      color: #8c4a08;
+    }
+    .tip-info {
+      background: rgba(24, 99, 255, 0.06);
+      border-color: rgba(24, 99, 255, 0.2);
+      color: #1e429f;
+    }
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .faq-item {
+      padding: 11px 14px;
+      border-radius: 9px;
+      background: #fafbfe;
+      border: 1px solid rgba(151, 160, 195, 0.18);
+    }
+    .faq-q {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1f2742;
+      margin-bottom: 4px;
+    }
+    .faq-a {
+      font-size: 12px;
+      line-height: 1.65;
+      color: #636e95;
+    }
+    code {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(24, 99, 255, 0.09);
+      color: #1863ff;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+    }
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(31, 39, 66, 0.92);
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <div class="head">
+        <h1>B站公会中心 &amp; 直播辅助套件</h1>
+        <span class="pill" id="ver-badge">正在读取最新版本...</span>
+      </div>
+      <p class="sub" id="pub-time">整合公会主播常用信息、去水印、直播全功能标注/下单与可开关隐身观看，内置新版本自动检测。</p>
+      <div class="changelog" id="changelog">正在拉取更新说明...</div>
+      <div class="btn-bar">
+        <a class="dl-btn" id="dl-btn" href="#" aria-disabled="true">正在获取下载链接...</a>
+        <button type="button" class="copy-btn" id="copy-ext-btn">复制 chrome://extensions/</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>新版本更新教程</span>
+        <span class="pill pill-hot">已安装扩展必看</span>
+      </h2>
+      <p class="sub">当浏览器右上角扩展图标出现橙红色 <strong>「新」</strong> 角标，或打开扩展控制面板看到 <strong>「发现新版本」</strong> 提示时，请任选以下一种方式升级（<strong>原有配置会全部保留</strong>）：</p>
+
+      <div class="method-grid">
+        <div class="method-box is-primary">
+          <div class="method-title">
+            <span>方式一：一键脚本更新</span>
+            <span class="pill pill-rec">推荐 · 免手动下载</span>
+          </div>
+          <ol class="steps">
+            <li>打开你存放本扩展的本地文件夹（例如 <code>D:\B站公会扩展</code>），进入 <code>scripts</code> 子文件夹。</li>
+            <li>双击运行 <code>一键更新.bat</code>，脚本会自动拉取最新版压缩包并覆盖当前扩展文件。</li>
+            <li>看到窗口提示 <strong>“更新成功！已升级至 vX.Y.Z”</strong> 后关闭黑框。</li>
+            <li>打开 Chrome 扩展管理页 <code>chrome://extensions/</code>，找到本扩展点击右下角刷新图标 <strong>↻（重新加载）</strong>，然后刷新已打开的 B 站网页即可。</li>
+          </ol>
+          <div class="tip">
+            若 Windows 弹出蓝色拦截窗，点击 <strong>“更多信息” → “仍要运行”</strong> 即可；不要把扩展移出原文件夹。
+          </div>
+        </div>
+
+        <div class="method-box">
+          <div class="method-title">
+            <span>方式二：手动下载 ZIP 覆盖</span>
+            <span class="pill">通用备用</span>
+          </div>
+          <ol class="steps">
+            <li>在扩展控制面板的更新提示条中点击 <strong>「下载新版 ZIP」</strong>，或直接点击本页上方蓝色下载按钮。</li>
+            <li>解压下载的 <code>bili-guild-helper-vX.Y.Z.zip</code>，将里面全部文件<strong>直接覆盖粘贴到原扩展目录</strong>（提示重名时选<strong>“替换目标中的文件”</strong>）。</li>
+            <li>打开 <code>chrome://extensions/</code>（可直接点击顶部“打开扩展管理”或复制地址打开），点击本扩展的刷新图标 <strong>↻（重新加载）</strong> 并刷新 B 站页面。</li>
+          </ol>
+          <div class="tip tip-info">
+            ⚠️ <strong>注意：请直接覆盖原文件夹</strong>，不要在 Chrome 里点“移除扩展”或换新文件夹重新加载，否则本地保存的隐身/缓存/更新源配置会被清空。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>首次安装教程（新电脑 / 新同事）</h2>
+      <ol class="steps">
+        <li>点击本页上方蓝色按钮下载最新版 ZIP 压缩包，解压到一个<strong>长期不移动的固定文件夹</strong>（例如 <code>D:\B站公会扩展</code>，确保里面直接能看到 <code>manifest.json</code>）。</li>
+        <li>点击上方 <strong>「复制 chrome://extensions/」</strong> 按钮，粘贴到 Chrome 地址栏并回车打开扩展管理页。</li>
+        <li>打开扩展管理页右上角的 <strong>「开发者模式」</strong> 开关。</li>
+        <li>点击左上角 <strong>「加载已解压的扩展程序」</strong>，选中刚才解压的文件夹即可完成安装；如果之前装过同名油猴脚本（去水印 / 隐身 / 直播全功能），请先在油猴中停用避免重复注入。</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>常见问题</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <div class="faq-q">1. 为什么覆盖完文件或跑完脚本后，必须点一次 Chrome 扩展的「重新加载 ↻」？</div>
+          <div class="faq-a">因为未上架应用商店的本地解压扩展受 Chrome 安全机制限制，浏览器会在内存里缓存旧版后台脚本，覆盖磁盘文件后在 <code>chrome://extensions/</code> 点一下 ↻ 才会切到新版本，并让扩展右上角的「新」角标消失。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">2. 更新后会丢失之前设置的隐身开关、下单面板开关、缓存密钥吗？</div>
+          <div class="faq-a">不会。所有配置保存在 Chrome 浏览器独立存储（<code>chrome.storage.local</code>）中，只要你在原文件夹内覆盖文件并点 ↻ 重新加载，配置和已记录的状态都会完整保留。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">3. 我怎么知道当前是不是最新版？</div>
+          <div class="faq-a">扩展每 6 小时及启动浏览器时会自动对比本页 <code>latest.json</code>；也可以随时点击浏览器右上角扩展图标，在底部的「版本与更新」卡片里点击 <strong>「检查更新」</strong> 实时查看。</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">已复制</div>
+
+  <script>
+    function showToast(msg) {
+      var t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window.__gahToastTimer);
+      window.__gahToastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
+    }
+
+    document.getElementById('copy-ext-btn').addEventListener('click', function () {
+      var addr = 'chrome://extensions/';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(addr).then(
+          function () { showToast('已复制 chrome://extensions/ ，请粘贴到地址栏打开'); },
+          function () { showToast('请手动在地址栏输入 chrome://extensions/'); }
+        );
+      } else {
+        showToast('请手动在地址栏输入 chrome://extensions/');
+      }
+    });
+
+    fetch('./latest.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (data) {
+        var ver = data.version ? 'v' + String(data.version).replace(/^[vV]/, '') : '未知版本';
+        document.getElementById('ver-badge').textContent = '最新版本 ' + ver;
+        if (data.publishedAt) {
+          document.getElementById('pub-time').textContent =
+            '发布时间：' + String(data.publishedAt).replace('T', ' ').slice(0, 19) +
+            ' ｜ 整合公会常用信息、去水印、直播辅助与可开关隐身观看';
+        }
+        document.getElementById('changelog').textContent = data.changelog || '暂无更新说明';
+        var dl = document.getElementById('dl-btn');
+        if (data.downloadUrl) {
+          dl.href = data.downloadUrl;
+          dl.textContent = '下载最新版安装包 (' + ver + '.zip)';
+          dl.removeAttribute('aria-disabled');
+        }
+      })
+      .catch(function (err) {
+        document.getElementById('ver-badge').textContent = '读取失败';
+        document.getElementById('changelog').textContent = '无法获取 latest.json：' + err.message;
+      });
+  </script>
+</body>
+</html>

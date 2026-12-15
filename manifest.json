@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "B站公会中心 & 直播辅助套件",
+  "version": "2.0.2",
+  "description": "集成B站公会中心「主播常用信息」全宽页与去水印，以及B站直播全功能信息标注/星光下单、可开关的直播隐身观看。",
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://live.bilibili.com/*",
+    "http://live.bilibili.com/*",
+    "https://api.live.bilibili.com/*",
+    "https://laplace.live/*",
+    "https://workers.vrp.moe/*",
+    "https://bilimcncache.srelm.cn/*",
+    "https://biliext.srelm.cn/*",
+    "https://update.srelm.cn/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "action": {
+    "default_title": "B站公会 & 直播辅助控制面板",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://live.bilibili.com/galaxy/*"
+      ],
+      "js": [
+        "src/settings.js",
+        "src/watermark.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://live.bilibili.com/galaxy/*"
+      ],
+      "css": [
+        "src/styles.css"
+      ],
+      "js": [
+        "src/api.js",
+        "src/ui.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://live.bilibili.com/*",
+        "http://live.bilibili.com/*"
+      ],
+      "exclude_matches": [
+        "https://live.bilibili.com/galaxy/*",
+        "http://live.bilibili.com/galaxy/*"
+      ],
+      "js": [
+        "src/settings.js",
+        "src/live-toolkit.js"
+      ],
+      "run_at": "document_end"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# 历史打包产物与系统临时文件
+B站公会中心信息辅助.zip
+release/*.zip
+.DS_Store
+Thumbs.db
