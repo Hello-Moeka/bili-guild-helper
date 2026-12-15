@@ -37,3 +37,7 @@
 
 - **本地一键更新**：运行 [scripts/一键更新.bat](scripts/一键更新.bat) 或执行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\update-local.ps1`。脚本默认读取 [scripts/update-source.txt](scripts/update-source.txt)（`https://update.srelm.cn/v1/apps/bili-guild-helper/latest.json`），支持 SHA-256 PoW 票据下载、文件大小与 `SHA-256` 强校验、失败自动回退 `fallbackUrls`（GitHub Releases），以及替换前备份与失败自动回滚。
 - **发布新版**：执行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\publish-release.ps1 -Changelog "本次更新说明"`，将依次打包扩展 ZIP、调用 `srelm-release publish-extension` 签名并生成兼容 `latest.json`、执行 `srelm-release verify` 核验并部署至 `update.srelm.cn`（本地验证可附加 `-SkipDeploy`）。
+
+## 许可证
+
+本项目采用 [`AGPL-3.0-only`](./LICENSE)。
