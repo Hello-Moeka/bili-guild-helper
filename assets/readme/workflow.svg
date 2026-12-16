@@ -1,0 +1,113 @@
+<svg viewBox="0 0 760 546" width="760" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      text { font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#3b82f6"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#22c55e"/>
+    </marker>
+    <marker id="arrow-purple" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#a855f7"/>
+    </marker>
+    <marker id="arrow-red" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#ef4444"/>
+    </marker>
+  </defs>
+
+  <!-- White Canvas -->
+  <rect x="0" y="0" width="760" height="546" fill="#ffffff"/>
+
+  <!-- Title (centered at content center x=380, y=24+12=36) -->
+  <text x="380" y="36" font-size="16" font-weight="600" fill="#1e293b" text-anchor="middle">Bili Guild Helper — 数据聚合与在线更新链路</text>
+
+  <!-- 1. Bottom layer: Dashed grouping boxes -->
+  <!-- Group 1: x=24, y=60, width=712, height=256, right=736, bottom=316 -->
+  <rect x="24" y="60" width="712" height="256" rx="10" stroke="#94a3b8" stroke-dasharray="6,4" fill="#f8fafc"/>
+  <text x="34" y="74" font-size="11" fill="#64748b">公会中心页面注入与 14 列数据聚合流程</text>
+
+  <!-- Group 2: x=24, y=342, width=712, height=180, right=736, bottom=522 -->
+  <rect x="24" y="342" width="712" height="180" rx="10" stroke="#94a3b8" stroke-dasharray="6,4" fill="#f8fafc"/>
+  <text x="34" y="356" font-size="11" fill="#64748b">PoW + SHA-256 在线更新与自动回退链路</text>
+
+  <!-- 2. Middle layer: Connectors -->
+  <!-- A1 top (135,164) -> B1 left (256,111); A1 right (228,191) -> B2 left (256,191); A1 bottom (135,218) -> B3 left (256,271) -->
+  <path d="M135,159 C135,116 190,111 245,111" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <path d="M233,191 L245,191" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <path d="M135,223 C135,266 190,271 245,271" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+
+  <!-- B1, B2, B3 (right=476) -> C1 (left=504, y=124..178), C2 (left=504, y=204..258) -->
+  <path d="M481,111 C490,111 486,142 493,142" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+  <path d="M481,184 C490,184 486,160 493,160" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+  <path d="M481,198 C490,198 486,222 493,222" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+  <path d="M481,271 C490,271 486,240 493,240" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+
+  <!-- Update Flow Connectors -->
+  <!-- D1 (right=248, cy=395) -> D2 (left=277, cy=395) -->
+  <path d="M253,395 L266,395" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <!-- D1 (bottom=422, cx=145) -> E1 (top=450, cx=145) -->
+  <path d="M145,427 L145,439" fill="none" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow-purple)"/>
+  <!-- E1 (right=248, cy=477) -> D2 (bottom=422, cx=380) -->
+  <path d="M253,477 C350,477 380,455 380,433" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#arrow-purple)"/>
+  <!-- D2 (right=483, cy=395) -> D3 (left=512, cy=395) -->
+  <path d="M488,395 L501,395" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrow-orange)"/>
+
+  <!-- 3. Top layer: Boxes and text -->
+  <!-- A1: x=42, y=164, w=186, h=54, cx=135 -->
+  <rect x="42" y="164" width="186" height="54" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="135" y="186" font-size="12" font-weight="600" fill="#1e40af" text-anchor="middle">公会中心页面注入</text>
+  <text x="135" y="204" font-size="12" fill="#1e40af" text-anchor="middle">Sidebar 与 DOM 接管</text>
+
+  <!-- B1: x=256, y=84, w=220, h=54, cx=366 -->
+  <rect x="256" y="84" width="220" height="54" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="366" y="106" font-size="12" font-weight="600" fill="#b45309" text-anchor="middle">GetAnchorList</text>
+  <text x="366" y="124" font-size="12" fill="#b45309" text-anchor="middle">主播列表 · 流水 · 天数</text>
+
+  <!-- B2: x=256, y=164, w=220, h=54, cx=366 -->
+  <rect x="256" y="164" width="220" height="54" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="366" y="186" font-size="12" font-weight="600" fill="#b45309" text-anchor="middle">getInfoByRoom</text>
+  <text x="366" y="204" font-size="12" fill="#b45309" text-anchor="middle">实时封面 · 标题 · 大航海</text>
+
+  <!-- B3: x=256, y=244, w=220, h=54, cx=366 -->
+  <rect x="256" y="244" width="220" height="54" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="366" y="266" font-size="12" font-weight="600" fill="#b45309" text-anchor="middle">GetLiveBaseInfo</text>
+  <text x="366" y="284" font-size="12" fill="#b45309" text-anchor="middle">单场流水 · 付费 · CTR</text>
+
+  <!-- C1: x=504, y=124, w=214, h=54, cx=611 -->
+  <rect x="504" y="124" width="214" height="54" rx="6" fill="#d1fae5" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="611" y="146" font-size="12" font-weight="600" fill="#166534" text-anchor="middle">14 列全宽表格渲染</text>
+  <text x="611" y="164" font-size="12" fill="#166534" text-anchor="middle">筛选排序 · 扶持与任务</text>
+
+  <!-- C2: x=504, y=204, w=214, h=54, cx=611 -->
+  <rect x="504" y="204" width="214" height="54" rx="6" fill="#d1fae5" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="611" y="226" font-size="12" font-weight="600" fill="#166534" text-anchor="middle">28 列 CSV 数据导出</text>
+  <text x="611" y="244" font-size="12" fill="#166534" text-anchor="middle">本页汇总 · 封面放大预览</text>
+
+  <!-- D1: x=42, y=368, w=206, h=54, cx=145 -->
+  <rect x="42" y="368" width="206" height="54" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="145" y="390" font-size="12" font-weight="600" fill="#1e40af" text-anchor="middle">PoW 票据请求下载</text>
+  <text x="145" y="408" font-size="12" fill="#1e40af" text-anchor="middle">challenge 与 ticket 接口</text>
+
+  <!-- D2: x=277, y=368, w=206, h=54, cx=380 -->
+  <rect x="277" y="368" width="206" height="54" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="380" y="390" font-size="12" font-weight="600" fill="#b45309" text-anchor="middle">SHA-256 强校验</text>
+  <text x="380" y="408" font-size="12" fill="#b45309" text-anchor="middle">核验文件大小与摘要</text>
+
+  <!-- D3: x=512, y=368, w=206, h=54, cx=615 -->
+  <rect x="512" y="368" width="206" height="54" rx="6" fill="#d1fae5" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="615" y="390" font-size="12" font-weight="600" fill="#166534" text-anchor="middle">备份覆盖与异常回滚</text>
+  <text x="615" y="408" font-size="12" fill="#166534" text-anchor="middle">校验 manifest 与文件完整</text>
+
+  <!-- E1: x=42, y=450, w=206, h=54, cx=145 -->
+  <rect x="42" y="450" width="206" height="54" rx="6" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="145" y="472" font-size="12" font-weight="600" fill="#6b21a8" text-anchor="middle">限流超时回退备用源</text>
+  <text x="145" y="490" font-size="12" fill="#6b21a8" text-anchor="middle">fallbackUrls Releases ZIP</text>
+</svg>
