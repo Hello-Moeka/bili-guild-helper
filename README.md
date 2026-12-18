@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  集成 B 站公会中心「主播常用信息」全宽总览、去水印、直播间信息标注与可开关隐身观看的 Chrome Manifest V3 扩展套件（当前源码 <code>v2.0.5</code>）。
+  集成 B 站公会中心「主播常用信息」全宽总览、复盘场次记录全量导出、去水印、直播间信息标注与可开关隐身观看的 Chrome Manifest V3 扩展套件（当前源码 <code>v2.0.6</code>）。
 </p>
 
 <p align="center">
@@ -37,6 +37,7 @@
 在哔哩哔哩直播公会中心（`https://live.bilibili.com/galaxy/*`）左侧导航栏「数据中心」下新增「主播常用信息」全宽页面，深度融合公会后台视觉规范，并同时在 B 站直播间与控制面板提供以下辅助能力：
 
 - **14 列全宽总览与 CSV 导出**（[`src/content.js`](./src/content.js)、[`src/api.js`](./src/api.js)、[`src/ui.js`](./src/ui.js)）：按日常运营高频顺序重构 14 列紧凑表头（覆盖 17 项核心字段及扶持评级 / 26 年新主播周期任务），提供本页概览指标条、多维筛选排序、500ms 悬停明细与 28 列 CSV 导出。
+- **复盘场次记录全量导出**（[`src/replay-export.js`](./src/replay-export.js)）：在公会中心「开播复盘」页面自动注入导出工具栏，自动翻页拉取全部 6 类场次记录（礼物、弹幕、PK、违规、复盘笔记、提词记录）并支持导出当前标签 CSV、7 工作表完整 Excel（`.xlsx`）与完整 JSON。
 - **公会后台去水印**（[`src/watermark.js`](./src/watermark.js)）：在 `document_start` 阶段通过 CSS 隐藏全屏水印层，不删除 DOM 节点以防站点白屏，随配置即时生效。
 - **直播全功能辅助**（[`src/live-toolkit.js`](./src/live-toolkit.js)）：在非 `/galaxy/*` 直播页面自动标注分区/首页卡片签约与繁星状态，支持直播间信息字段展示及默认关闭的星光下单悬浮面板。
 - **可开关直播隐身观看**（[`src/stealth-main.js`](./src/stealth-main.js)、[`src/background.js`](./src/background.js)）：默认关闭；开启后通过 `chrome.scripting` 在 `MAIN` 世界注册拦截逻辑，屏蔽进房心跳与匿名连接并自动补回弹幕昵称。

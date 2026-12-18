@@ -1348,3 +1348,131 @@
 .gah-sp-action-link:hover {
   text-decoration: underline;
 }
+
+/* 复盘页「场次记录」全量导出工具栏（对齐公会后台视觉规范） */
+.gah-re-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #f6f8fd;
+  border: 1px solid #e4eaf7;
+  flex-shrink: 0;
+}
+
+.gah-re-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.gah-re-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  background: rgba(24, 99, 255, 0.1);
+  color: #1863ff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.gah-re-status {
+  font-size: 12px;
+  color: #636e95;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gah-re-status.is-busy {
+  color: #1863ff;
+  font-weight: 500;
+}
+
+.gah-re-status.is-error {
+  color: #e5484d;
+  font-weight: 500;
+}
+
+.gah-re-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gah-re-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.gah-re-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gah-re-btn-outline {
+  background: #ffffff;
+  border: 1px solid rgba(24, 99, 255, 0.45);
+  color: #1863ff;
+}
+
+.gah-re-btn-outline:hover:not(:disabled) {
+  background: rgba(24, 99, 255, 0.06);
+  border-color: #1863ff;
+}
+
+.gah-re-btn-primary {
+  background: #1863ff;
+  border: 1px solid #1863ff;
+  color: #ffffff;
+}
+
+.gah-re-btn-primary:hover:not(:disabled) {
+  background: #3377ff;
+  border-color: #3377ff;
+}
+
+.gah-re-btn-ghost {
+  background: #ffffff;
+  border: 1px solid #d5dce9;
+  color: #4a5578;
+}
+
+.gah-re-btn-ghost:hover:not(:disabled) {
+  border-color: #1863ff;
+  color: #1863ff;
+}
+
+.gah-re-btn-danger {
+  background: #fff5f5;
+  border: 1px solid #f2b8b5;
+  color: #d93025;
+}
+
+.gah-re-btn-danger:hover:not(:disabled) {
+  background: #ffe8e6;
+  border-color: #d93025;
+}
