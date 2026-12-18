@@ -1,16 +1,16 @@
 {
     "appId":  "bili-guild-helper",
-    "version":  "2.0.5",
-    "publishedAt":  "2026-12-16T07:56:00+08:00",
-    "changelog":  "悬停详情延迟调整至500ms；旧版biliext.srelm.cn更新源自动迁移至上海阿里云统一更新服务(update.srelm.cn)，弹窗优先跳转统一门户下载",
+    "version":  "2.0.7",
+    "publishedAt":  "2026-12-18T18:34:38+08:00",
+    "changelog":  "v2.0.7 修复复盘页导出工具栏 MutationObserver 微任务死循环导致的白屏问题",
     "downloadUrl":  "https://update.srelm.cn/apps/bili-guild-helper",
     "pageUrl":  "https://update.srelm.cn/apps/bili-guild-helper",
-    "assetId":  "ext:2.0.5",
-    "filename":  "bili-guild-helper-v2.0.5.zip",
-    "size":  91384,
-    "sha256":  "e3c9d828ac38280070e04c4750a5cbe39e0c174e9ba1267de9b068b9ddd7542f",
+    "assetId":  "ext:2.0.7",
+    "filename":  "bili-guild-helper-v2.0.7.zip",
+    "size":  106839,
+    "sha256":  "c0b877ec397ce9b93793541117f15842cf95e41135504512ee2cb9a6ed8906c6",
     "ticketApi":  "https://update.srelm.cn",
     "fallbackUrls":  [
-                         "https://github.com/Hello-Moeka/bili-guild-helper/releases/download/v2.0.5/bili-guild-helper-v2.0.5.zip"
+                         "https://github.com/Hello-Moeka/bili-guild-helper/releases/download/v2.0.7/bili-guild-helper-v2.0.7.zip"
                      ]
 }

@@ -972,10 +972,22 @@
 
   let activeAbortController = null;
   let lastSessionKey = '';
+  let lastKnownHref = '';
   let ensureScheduled = false;
+  let tabSyncScheduled = false;
+  let tabObserver = null;
+  let observedSelectBtnsEl = null;
 
   function isReplayPage() {
     return typeof window !== 'undefined' && window.location.pathname.includes(REPLAY_PATH_PART);
+  }
+
+  function disconnectTabObserver() {
+    if (tabObserver) {
+      tabObserver.disconnect();
+      tabObserver = null;
+    }
+    observedSelectBtnsEl = null;
   }
 
   function detectActiveTabId(sessionRecordEl) {
@@ -1000,33 +1012,66 @@
 
   function updateToolbarTabLabel(bar) {
     if (!bar) return;
-    const sr = bar.closest('.session-record');
+    const sr = typeof bar.closest === 'function' ? bar.closest('.session-record') : null;
     const tabId = detectActiveTabId(sr);
     const tab = TAB_BY_ID.get(tabId) || TAB_DEFS[0];
     const csvBtn = bar.querySelector('[data-gah-action="csv"]');
     if (csvBtn) {
-      csvBtn.textContent = `导出${tab.label} CSV`;
-      csvBtn.dataset.tabId = String(tab.id);
+      const nextText = `导出${tab.label} CSV`;
+      const nextId = String(tab.id);
+      if (csvBtn.textContent !== nextText) {
+        csvBtn.textContent = nextText;
+      }
+      if (csvBtn.dataset && csvBtn.dataset.tabId !== nextId) {
+        csvBtn.dataset.tabId = nextId;
+      }
     }
+  }
+
+  function scheduleTabSync() {
+    if (tabSyncScheduled) return;
+    tabSyncScheduled = true;
+    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 0);
+    raf(() => {
+      tabSyncScheduled = false;
+      const bar = typeof document !== 'undefined' ? document.getElementById(BAR_ID) : null;
+      if (bar) {
+        updateToolbarTabLabel(bar);
+      }
+    });
   }
 
   function setToolbarBusy(bar, busy, statusText = '', isError = false) {
     if (!bar) return;
-    bar.dataset.busy = busy ? '1' : '0';
+    const nextBusy = busy ? '1' : '0';
+    if (bar.dataset.busy !== nextBusy) {
+      bar.dataset.busy = nextBusy;
+    }
     const actionBtns = bar.querySelectorAll('button[data-gah-action]');
     for (const btn of actionBtns) {
       const act = btn.getAttribute('data-gah-action');
       if (act === 'cancel') {
-        btn.style.display = busy ? 'inline-flex' : 'none';
-      } else {
-        btn.disabled = busy;
+        const nextDisplay = busy ? 'inline-flex' : 'none';
+        if (btn.style.display !== nextDisplay) {
+          btn.style.display = nextDisplay;
+        }
+      } else if (btn.disabled !== Boolean(busy)) {
+        btn.disabled = Boolean(busy);
       }
     }
     const statusEl = bar.querySelector('.gah-re-status');
     if (statusEl && statusText !== undefined) {
-      statusEl.textContent = statusText;
-      statusEl.classList.toggle('is-error', Boolean(isError));
-      statusEl.classList.toggle('is-busy', Boolean(busy));
+      if (statusEl.textContent !== statusText) {
+        statusEl.textContent = statusText;
+      }
+      const nextErr = Boolean(isError);
+      const nextBusyCls = Boolean(busy);
+      if (statusEl.classList.contains('is-error') !== nextErr) {
+        statusEl.classList.toggle('is-error', nextErr);
+      }
+      if (statusEl.classList.contains('is-busy') !== nextBusyCls) {
+        statusEl.classList.toggle('is-busy', nextBusyCls);
+      }
     }
   }
 
@@ -1171,9 +1216,41 @@
     return bar;
   }
 
+  function bindTabControls(sessionRecord) {
+    const selectBtns = sessionRecord.querySelector('.select-btns');
+    if (!selectBtns) {
+      disconnectTabObserver();
+      return;
+    }
+
+    if (selectBtns.dataset.gahReplayTabBound !== '1') {
+      selectBtns.dataset.gahReplayTabBound = '1';
+      selectBtns.addEventListener('click', scheduleTabSync);
+      selectBtns.addEventListener('change', scheduleTabSync);
+    }
+
+    if (observedSelectBtnsEl !== selectBtns && typeof MutationObserver !== 'undefined') {
+      disconnectTabObserver();
+      observedSelectBtnsEl = selectBtns;
+      tabObserver = new MutationObserver(() => {
+        scheduleTabSync();
+      });
+      tabObserver.observe(selectBtns, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['class', 'aria-checked']
+      });
+    }
+  }
+
   function mountExportBar() {
     ensureScheduled = false;
+    if (typeof window !== 'undefined') {
+      lastKnownHref = window.location.href;
+    }
+
     if (!isReplayPage()) {
+      disconnectTabObserver();
       if (activeAbortController) {
         activeAbortController.abort();
         activeAbortController = null;
@@ -1197,7 +1274,10 @@
     lastSessionKey = curSessionKey;
 
     const sessionRecord = document.querySelector('.session-record');
-    if (!sessionRecord) return;
+    if (!sessionRecord) {
+      disconnectTabObserver();
+      return;
+    }
 
     let bar = document.getElementById(BAR_ID);
     if (!bar || !sessionRecord.contains(bar)) {
@@ -1211,49 +1291,40 @@
       }
     }
 
-    if (!sessionRecord.dataset.gahReplayTabBound) {
-      sessionRecord.dataset.gahReplayTabBound = '1';
-      const selectBtns = sessionRecord.querySelector('.select-btns');
-      if (selectBtns) {
-        selectBtns.addEventListener('click', () => {
-          setTimeout(() => updateToolbarTabLabel(document.getElementById(BAR_ID)), 0);
-        });
-        selectBtns.addEventListener('change', () => {
-          setTimeout(() => updateToolbarTabLabel(document.getElementById(BAR_ID)), 0);
-        });
-      }
-    }
-
+    bindTabControls(sessionRecord);
     updateToolbarTabLabel(bar);
   }
 
   function scheduleMount() {
     if (ensureScheduled) return;
     ensureScheduled = true;
-    requestAnimationFrame(mountExportBar);
+    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 0);
+    raf(mountExportBar);
   }
 
   if (typeof document !== 'undefined' && typeof window !== 'undefined') {
-    const observer = new MutationObserver(() => {
+    const docObserver = new MutationObserver(() => {
+      // 回调内仅做只读判断，严禁直接修改 DOM，避免微任务死循环
       if (!isReplayPage()) {
-        if (activeAbortController) {
-          activeAbortController.abort();
-          activeAbortController = null;
+        if (lastKnownHref && window.location.href !== lastKnownHref) {
+          scheduleMount();
         }
+        return;
+      }
+      if (window.location.href !== lastKnownHref) {
+        scheduleMount();
         return;
       }
       const sr = document.querySelector('.session-record');
       const bar = document.getElementById(BAR_ID);
       if (sr && (!bar || !sr.contains(bar))) {
         scheduleMount();
-      } else if (bar) {
-        updateToolbarTabLabel(bar);
       }
     });
 
     const target = document.documentElement || document.body;
     if (target) {
-      observer.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      docObserver.observe(target, { childList: true, subtree: true });
     }
 
     window.addEventListener('popstate', scheduleMount);
@@ -1294,6 +1365,8 @@
     buildCsvText,
     buildFilenamePrefix,
     detectActiveTabId,
+    updateToolbarTabLabel,
+    setToolbarBusy,
     mountExportBar
   };
 
